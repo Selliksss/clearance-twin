@@ -38,6 +38,7 @@ hackathon work.** It is the base the window builds on.
 | `cd15a22` | 2026-11-30 | Design document for the window build: x402 gating and the execution log |
 | `fa976f8` | 2026-11-30 | This file, recording the design document as pre-window |
 | `8937efa` | 2026-11-30 | README: name the category this defect belongs to |
+| `c8a6e7d` | 2026-11-30 | Design: requirements carried in from the x402 thread |
 
 Verify with:
 
