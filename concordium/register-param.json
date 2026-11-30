@@ -1,0 +1,49 @@
+{
+  "agent_uri": {
+    "Some": [
+      "https://raw.githubusercontent.com/Selliksss/clearance-twin/main/concordium/agent-card.json"
+    ]
+  },
+  "metadata_hash": {
+    "Some": [
+      [
+        253,
+        55,
+        125,
+        213,
+        139,
+        202,
+        153,
+        0,
+        7,
+        233,
+        227,
+        134,
+        149,
+        239,
+        40,
+        211,
+        86,
+        114,
+        199,
+        227,
+        82,
+        110,
+        151,
+        134,
+        222,
+        176,
+        146,
+        37,
+        143,
+        95,
+        138,
+        251
+      ]
+    ]
+  },
+  "external_reference": {
+    "None": []
+  },
+  "initial_metadata": []
+}
