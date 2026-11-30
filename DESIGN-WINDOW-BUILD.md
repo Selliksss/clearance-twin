@@ -156,3 +156,66 @@ this role on testnet.
 
 Each row is several small commits, not one. `ETHGLOBAL-WINDOW.md` Part 2 is
 updated as each lands.
+
+---
+
+## Requirements carried in from the x402 thread (30 November)
+
+These come from a public exchange on `x402-foundation/x402#4538`, after the grant
+application was filed. One participant, `zambodotdev`, committed publicly to
+running the frozen case from the receipt side and posting the result on that
+thread. Everything below is what that run will check, so the build answers to it
+rather than to our own description.
+
+### The chain
+
+**Base mainnet, not Concordium.** The ERC-8004 Identity Registry is a per-chain
+singleton at `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`, with the Reputation
+Registry at `0x8004BAa17C55a88189AE136b182e5fdA19dE9b63`. More than 256,000
+agents are registered there. The gate is Solidity on Base.
+
+### The withdrawal trigger
+
+ERC-8004 has **no revoke call and no status byte**. Withdrawal is
+`unsetAgentWallet(agentId)`, which clears the address the agent is paid at, or a
+transfer of the agent NFT, which clears it automatically. The demo beat is
+unchanged: payment passes, the wallet is cleared, the same payment is refused.
+
+### What the verdict record must carry
+
+This is the part the run re-checks, and it is narrower than what the grant
+application described.
+
+- the payment the verdict gated
+- `agentWallet` as read **at a named block**, either set to the pay address or
+  cleared, with the block named
+- the version that produced the record
+
+The reason, in their words: a later reader looking for a revocation event finds
+nothing in either case, and that absence alone cannot tell them when withdrawal
+happened, or whether it happened at all. Binding the wallet value at the named
+block is the only state a later reader can actually check.
+
+### The frozen case: three artifacts, raw and pinned
+
+- the settlement rows from both payment attempts
+- the fake-failure message exactly as the agent received it
+- the verdict records exactly as the endpoint returned them
+
+Raw, not summarised. Plus a verifier anyone can run offline, and the scenario
+registered before it runs, following the shape of #4198.
+
+### What is still open
+
+- whether the micro-grant expects the endpoint live on mainnet before applying,
+  or a scoped plan with the testnet half already proven is enough (asked, no
+  answer)
+- whether the payout rail is USDC to a self-custodied wallet (Edison confirms it
+  for his own settlements; the foundation has not answered)
+
+### One thing we get back
+
+Their run report will state the Concordium observation as a fact about the
+draft, with our case as the worked example. The port made withdrawal a positive
+state, an explicit revoke and a status byte a later reader can point at. The
+Ethereum draft leaves it as an absence.
