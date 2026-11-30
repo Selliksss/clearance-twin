@@ -6,6 +6,11 @@ A probe harness that finds one class of defect in agent payment systems: **a gua
 sits on the path where money does not move, and is missing from the path where it
 does.**
 
+The category this defect belongs to is **verifying execution state**. A spending limit,
+an allow-list and a signed audit line all describe what an agent was permitted to do.
+None of them reports what the action actually did. That gap is where a payment can
+leave twice while every check on the way reports success.
+
 It compares **twins** - two places that are supposed to behave the same way - and shows
 the one that lost its guard. Where a guard remains, it asks whether there is any input
 on which that guard refuses. If there is none, the guard is decoration, and it reports
