@@ -34,7 +34,10 @@ hackathon work.** It is the base the window builds on.
 | `a9b304b` | 2026-11-30 | Agent Card for the CIS-8004 registry |
 | `6f05c95` | 2026-11-30 | Agent Card rebuilt to carry the real badge token address |
 | `af9852a` | 2026-11-30 | Parameters of the testnet run |
+| `441d166` | 2026-11-30 | This file, declaring the pre-window state |
 | `cd15a22` | 2026-11-30 | Design document for the window build: x402 gating and the execution log |
+| `fa976f8` | 2026-11-30 | This file, recording the design document as pre-window |
+| `8937efa` | 2026-11-30 | README: name the category this defect belongs to |
 
 Verify with:
 
