@@ -6,9 +6,9 @@ The rules require this to be stated, so it is stated precisely.
 
 ## What the AI did
 
-- **Wrote the code.** The author is a solo builder working with coding agents
-  (Claude Code, and Hermes for research and file operations). The application code in
-  this repository is written by those agents under the author's direction.
+- **Wrote the code.** The author is a solo builder who directs a coding agent. The
+  application code in this repository is written by that agent, in the author's
+  terminal, under his direction. The agent is Hermes, running DeepSeek.
 - **Proposed candidates during analysis.** Inside the probe engine, a model proposes
   which sibling pairs to compare and where a value comes from. See the constraint
   below; the model never decides.
@@ -57,8 +57,8 @@ decision, not a disclaimer.
 
 | Tool | Used for |
 |---|---|
-| Claude Code | application code, under the author's direction |
-| Hermes | research, file operations, cross-checking published claims |
+| Hermes (DeepSeek) | application code and file operations, under the author's direction |
 | NEAR AI Cloud | model access for the analysis passes |
+| Claude Code | used on earlier, unrelated work; not used for this repository |
 
 Prompts used to drive the build are committed under `prompts/`.
