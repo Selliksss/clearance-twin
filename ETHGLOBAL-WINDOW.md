@@ -38,13 +38,17 @@ hackathon work.** It is the base the window builds on.
 | `cd15a22` | 2026-11-30 | Design document for the window build: x402 gating and the execution log |
 | `fa976f8` | 2026-11-30 | This file, recording the design document as pre-window |
 | `8937efa` | 2026-11-30 | README: name the category this defect belongs to |
-| `c8a6e7d` | 2026-11-30 | Design: requirements carried in from the x402 thread |
+| `c8a6e7d` | 2026-12-01 | Design: requirements carried in from the x402 thread |
+| `28b92c3` | 2026-12-01 | This file, recording the x402 requirements commit |
 
 Verify with:
 
 ```
 git log --date=iso --pretty='%h %ad %s' --reverse
 ```
+
+Commits to this file after `28b92c3` are not listed one by one. The list covers
+the work, not the bookkeeping.
 
 Everything above carries a date before 3 December 2026 and is therefore outside
 the window. The Concordium submission has a wider window (19 November to
