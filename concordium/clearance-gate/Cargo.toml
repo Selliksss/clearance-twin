@@ -1,0 +1,17 @@
+[package]
+name = "clearance-gate"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "A payment gate that only forwards funds to an agent whose registry entry is still live"
+
+[dependencies]
+concordium-std = { version = "11.0", default-features = false }
+concordium-cis2 = { version = "7.0", default-features = false }
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+codegen-units = 1
