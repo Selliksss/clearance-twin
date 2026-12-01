@@ -40,6 +40,7 @@ hackathon work.** It is the base the window builds on.
 | `8937efa` | 2026-11-30 | README: name the category this defect belongs to |
 | `c8a6e7d` | 2026-12-01 | Design: requirements carried in from the x402 thread |
 | `28b92c3` | 2026-12-01 | This file, recording the x402 requirements commit |
+| `63747e6` | 2026-12-01 | Design: rewrite the window plan for Base and ERC-8004 |
 
 Verify with:
 
