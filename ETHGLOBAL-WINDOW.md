@@ -41,6 +41,7 @@ hackathon work.** It is the base the window builds on.
 | `c8a6e7d` | 2026-12-01 | Design: requirements carried in from the x402 thread |
 | `28b92c3` | 2026-12-01 | This file, recording the x402 requirements commit |
 | `63747e6` | 2026-12-01 | Design: rewrite the window plan for Base and ERC-8004 |
+| `2d49b64` | 2026-12-01 | Design: the live deployment the finalist rules require |
 
 Verify with:
 
