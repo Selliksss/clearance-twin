@@ -1,158 +1,203 @@
-# Window build: x402 payments gated on a live badge, and the execution log
+# Window build: x402 payments gated on a live ERC-8004 wallet, and the verdict log
 
 This is a **design document**, written before the window opens. It contains no
 implementation. Every line of code it describes is written during 3-6 December
 and lands in small commits, recorded one per line in `ETHGLOBAL-WINDOW.md`.
 
-What already exists, and is not hackathon work: the payment gate contract on
-Concordium testnet at `<13191,0>`, and the agent card carrying badge token
-`1583`. What this document adds is the plan for the part that does not exist yet.
+It supersedes the Concordium version of this plan. The chain changed on
+30 November, for reasons in section 2.
+
+What already exists and is **not** hackathon work: the payment harness in
+`marketnow-run`, which pays real x402 endpoints on Base and captures the signed
+bytes. It is used as a reference and as the starting point for the client, and it
+was written before the window opened. Everything this document adds is new.
 
 ---
 
 ## 1. The two things being built
 
-**A payable endpoint whose payment condition is a live badge.** The gate
-contract already refuses payment when the badge is revoked - that was proven
-end-to-end on 30 November. What is missing is the layer that makes this usable
-by an ordinary HTTP client, and that records what happened.
+**A payable endpoint whose payment condition is a live registry read.** An agent
+asks for a resource, pays for it in USDC over x402, and the server accepts that
+payment only if the registry says the agent still has a wallet to be paid at. The
+gate refuses when that wallet has been cleared, and it refuses on-chain, not only
+in the server.
 
-**An execution log.** Every payment attempt is written down with the badge state
-as it was read at that moment. The log is the accountability artifact: it is what
-turns "we checked" into "here is what we read, and here is what we decided".
+**A verdict log.** Every attempt is written down with the registry state as it was
+read at a named block. This is the accountability artifact. It is what turns "we
+checked" into "here is the block, here is the value we read there, and here is
+what we decided".
 
-## 2. Why x402 and not just an API key
+## 2. Why Base and ERC-8004, not Concordium
 
-An API key proves a caller was issued a secret once. It says nothing about
-whether that caller is still trusted. A badge in a registry does, because it can
-be revoked by a third party at any time.
+**The standard lives on Base.** ERC-8004 is the Ethereum draft for agent
+identity. Its Identity Registry is deployed as a per-chain singleton at
+`0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`, with the Reputation Registry at
+`0x8004BAa17C55a88189AE136b182e5fdA19dE9b63`, and more than 256,000 agents are
+registered there. Building against it means building against the thing other
+people are already using.
 
-x402 is the standard that lets the two be tied together: the server asks for
-payment, the agent pays on-chain, and the condition for accepting that payment is
-a read of the registry rather than a shared secret. Concordium accepts x402 as
-one of the required components, so this satisfies the brief while being the
-honest architecture rather than a bolt-on.
+**The Concordium port proves the point better than the original.** CIS-8004, the
+Concordium version, made withdrawal a positive state: an explicit `revoke` call
+and a status byte a later reader can point at. The Ethereum draft leaves it as an
+absence. There is no revoke function and no status byte; withdrawal is
+`unsetAgentWallet(agentId)`, which clears the address, or a transfer of the agent
+NFT, which clears it as a side effect.
+
+That asymmetry is worth demonstrating rather than hiding. A later reader looking
+for a withdrawal event finds nothing in either case, and that absence cannot tell
+them whether a withdrawal happened at all. So the verdict record binds the wallet
+value at a named block instead of binding an event that does not exist.
+
+**The third reason is practical.** The Concordium prize cannot be paid out to a
+Russian passport holder, because a mainnet account needs an identity the available
+providers refuse to issue. A submission whose prize is unreachable is a worse use
+of the same three days than one whose prize is a USDC transfer to a self-custodied
+wallet.
 
 ## 3. Architecture
 
-Language is TypeScript on Node, because the Concordium x402 package,
-`@x402/concordium`, is a TypeScript package.
+TypeScript on Node. The client is `@x402/fetch` with `@x402/evm` and `viem`, the
+same stack already proven against a live endpoint; the contract is Solidity.
 
 ```
+gate/
+  contracts/ClearanceGate.sol     Solidity, reads the registry, pays, refuses
+  test/ClearanceGate.t.sol        Foundry: Active pays, cleared refuses, direct call refuses
 server/
   src/
     index.ts      HTTP server, the payable route
     x402.ts       402 challenge construction and payment header verification
-    gate.ts       calls pay() on the gate contract <13191,0>
-    registry.ts   reads agentOf() on the CIS-8004 registry <12802,0>
-    audit.ts      appends one JSON line per attempt, never throws
+    registry.ts   reads agentWallet(agentId) at a pinned block
+    gate.ts       calls the deployed gate
+    verdict.ts    builds one verdict record per attempt
+    audit.ts      appends the record, never throws
   test/
-    challenge.test.ts   the 402 body has price, network and asset
-    header.test.ts      a malformed payment header is rejected, not crashed on
-    decision.test.ts    Active -> allow, Revoked -> refuse, missing -> refuse
-    live.test.ts        the full run against testnet, opt-in via env flag
-  audit-log.jsonl       committed sample, two lines, one paid and one refused
+    challenge.test.ts   the 402 body names price, network and asset
+    header.test.ts      a malformed payment header is refused, not crashed on
+    decision.test.ts    wallet set -> allow, cleared -> refuse, unreadable -> refuse
+    live.test.ts        the full run against Base Sepolia, opt-in via env flag
+  verdicts.jsonl         committed sample, one paid and one refused
+verify/
+  verify.mjs      offline: re-reads the registry at the named block, checks the log
 ```
 
-The decision function is deliberately separate from both the network call and the
-chain call, so it can be tested without either.
+The decision function is separate from both the network call and the chain call,
+so it can be tested with neither.
 
 ## 4. The flow
 
 1. The agent requests `/paid/resource`.
-2. Without payment, the server answers **402** with the price, the network and
-   the asset. Nothing is charged.
-3. The agent signs a Concordium x402 payment. This is a V1 transaction with a
-   sponsor: both the payer and the sponsor sign it.
-4. The agent repeats the request with the payment header.
-5. **The badge is checked first.** The server reads `agentOf(token_id)` and takes
-   the one-byte `status`.
-6. If the status is not `0` (Active), the request is refused and the refusal is
-   logged with the status that was read. No payment is taken.
-7. If the status is Active, `pay()` is invoked on the gate contract. The contract
-   re-reads the registry itself - it does not trust the server's word - and pays
-   the `owner_account` recorded in the registry, not an address named by the
-   caller.
-8. The resource is served, and the exchange is logged.
+2. Without payment, the server answers **402** with the price, the network and the
+   asset. Nothing is charged.
+3. The agent signs an EIP-3009 authorization for USDC and repeats the request.
+4. **The registry is read first**, at a block the server pins and records.
+5. If the agent's wallet is cleared, the request is refused and the refusal is
+   logged with the value that was read and the block it was read at. No payment is
+   taken.
+6. If the wallet is set, the gate contract is called. **The contract reads the
+   registry itself** and pays the address the registry names, never an address the
+   caller supplied.
+7. The resource is served and the exchange is logged.
 
-Step 7 matters: the server checking the badge is convenience, the contract
-checking it is the guarantee. The two are separate on purpose, and the demo
-shows the contract refusing even when called directly.
+Step 6 is the point of the exercise. The server checking the registry is
+convenience; the contract checking it is the guarantee. The two are deliberately
+separate, and the demo shows the contract refusing even when it is called
+directly, with the server out of the picture.
 
-## 5. The execution log
+## 5. The verdict record
 
-One JSON object per line, appended, never rewritten.
+One JSON object per line, appended, never rewritten. The fields are not ours to
+choose: they were specified by a third party on the x402 tracker who committed
+publicly to re-running the frozen case from the receipt side.
 
 ```json
-{"ts":"2026-12-04T11:02:14Z","token_id":1583,"agent":"3rpzAR1f...","resource":"/paid/resource","amount":"1","asset":"CCD","badge_status":"Active","decision":"paid","tx":"<hash>"}
-{"ts":"2026-12-04T11:09:41Z","token_id":1583,"agent":"3rpzAR1f...","resource":"/paid/resource","amount":"1","asset":"CCD","badge_status":"Revoked","decision":"refused","reason":"badge_not_active","tx":null}
+{"ts":"2026-12-04T11:02:14Z","agent_id":84213,"resource":"/paid/resource","amount":"10000","asset":"USDC","block":38471022,"agent_wallet":"0x9a1f...","wallet_state":"set","decision":"paid","tx":"0x4d2e...","version":"0.1.0"}
+{"ts":"2026-12-04T11:09:41Z","agent_id":84213,"resource":"/paid/resource","amount":"10000","asset":"USDC","block":38471190,"agent_wallet":"0x0000...","wallet_state":"cleared","decision":"refused","reason":"wallet_cleared","tx":null,"version":"0.1.0"}
 ```
 
-The two fields that carry the meaning are `badge_status` and `decision`. A log
-that records only successful payments would prove nothing; the refused line is
-the point.
+The fields that carry the meaning are `block`, `agent_wallet`, `wallet_state` and
+`decision`. A log that recorded only successful payments would prove nothing. The
+refused line is the point, and the block number is what makes it checkable by
+someone who was not there.
 
 ## 6. What "done" means
 
 - [ ] A request without payment gets a 402 naming price, network and asset.
-- [ ] With an active badge, payment succeeds, the resource is served, and one
-      line is appended.
-- [ ] After the badge is revoked, the same request is refused, and the appended
-      line says `badge_not_active`.
-- [ ] The refusal names the status that was read, so it is attributable rather
-      than asserted.
-- [ ] Calling the contract directly, bypassing the server, is also refused after
-      revocation. This is the check that the guarantee is on-chain.
+- [ ] With a wallet set, payment settles, the resource is served, one line is
+      appended.
+- [ ] After `unsetAgentWallet`, the same request is refused, and the line says
+      `wallet_cleared` with the block it was read at.
+- [ ] Calling the gate contract directly, with the server bypassed, is also
+      refused. This is the check that the guarantee is on-chain.
+- [ ] `verify.mjs` re-reads the registry at the named block and reproduces both
+      verdicts, with no network access to the server.
 - [ ] The unit tests run with no network. The live test is opt-in.
-- [ ] Everything runs against testnet `<13191,0>` and registry `<12802,0>`.
+- [ ] Everything runs against Base Sepolia, with a mainnet address recorded for
+      the same deployment.
 
 ## 7. Tests
 
 Unit, no network: the shape of the 402 body; the payment header parser on
-malformed input; the decision function across Active, Revoked and missing.
+malformed input; the decision function across wallet set, cleared, and unreadable.
 
-Integration, opt-in: the full run on testnet. It is a separate command so that
-the unit suite stays fast and deterministic.
+Contract, Foundry: the gate pays the registry's address and not the caller's; the
+gate refuses when the wallet is cleared; the gate refuses when called directly.
+
+Integration, opt-in: the full run on Base Sepolia. A separate command, so the unit
+suite stays fast and deterministic.
+
+Offline verification: `verify.mjs` takes the log and the block numbers and
+re-derives every verdict from the chain alone.
 
 ## 8. Demo beats
 
-Each beat maps to something a viewer can verify, not to a claim.
+Each beat is something a viewer can check, not a claim.
 
-1. Show the agent and its badge - token `1583`, `badge_valid: true`, no issues.
-2. Show a request paid and served. The transaction hash is on screen.
-3. Revoke the badge. The block is on screen.
-4. Show the same request refused.
-5. Show the log, two lines, one paid and one refused.
+1. Show the agent registered in ERC-8004, with its wallet set.
+2. Show a request paid and served, with the transaction hash on screen.
+3. Call `unsetAgentWallet`. The block is on screen.
+4. Show the same request refused, with the block it was read at.
+5. Call the gate contract directly, bypassing the server, and show it refused too.
+6. Show the log, two lines, one paid and one refused, and run the verifier over
+   it.
 
 ## 9. Deliberately out of scope
 
-No mainnet. No real money. No claim of verified identity - testnet identities are
-mock and the demo will say so. No production hardening. The frozen repository
-`Selliksss/clearance` is not touched; all work lands in this one.
+No mainnet spend beyond a single verification call if it is needed for the
+recording. No real money in the demo. No production hardening. No claim about the
+identity of any agent: the registry records a wallet, and the demo says only that.
+The frozen repository `Selliksss/clearance` is not touched; all work lands in this
+one.
 
 ## 10. Risks and the fallback
 
-The Concordium x402 documentation page describes an outdated flow, so the
-implementation is built from the package and the specification instead. The
-package is a TypeScript package merged into `x402-foundation/x402`, and the
-scheme is the Concordium-specific one in `specs/schemes/exact/`.
+**The registry read.** If `agentWallet` cannot be read for an agent we register
+ourselves, the fallback is to read the Identity Registry's own storage directly
+rather than through a helper, and to say so in the README. This is a lower risk
+than it looks: the standard is deployed and public, and the read is one call.
 
-If the x402 integration stalls past the first day of the window, the fallback is
-a plain 402 challenge with a direct `pay()` call and the same log. That is a
-weaker demonstration of the standard, but it keeps the run demonstrable and the
-schedule intact. The decision is made on 4 December, not later.
+**The gate call from the server.** If calling the deployed gate from Node proves
+awkward, the fallback is to serve the resource on the strength of the server's own
+registry read, and to demonstrate the on-chain refusal separately by calling the
+contract. Weaker, but the schedule survives.
 
-A sponsor account is needed for the V1 transaction. The gate account can serve
-this role on testnet.
+**The demo video.** It is the single largest risk, because ETHGlobal requires a
+live voice with no synthesis, 2 to 4 minutes, at least 720p, and a submission that
+breaks any of those is rejected outright. The script and shot list are prepared
+before the window, and the recording is booked for the morning of 6 December, not
+the evening.
+
+**The date.** The fallback decision, if the gate call stalls, is made on 4
+December, not later.
 
 ## 11. Schedule inside the window
 
 | Day | What lands |
 |---|---|
-| 3 Dec | `server/` skeleton, the 402 challenge, unit tests |
-| 4 Dec | payment header verification, registry read, decision function; fallback decision if x402 stalls |
-| 5 Dec | the gate call, the log, the live integration test |
-| 6 Dec | the log sample committed, README section on the split, video recorded |
+| 3 Dec | `gate/` contract and its Foundry tests; `server/` skeleton and the 402 challenge |
+| 4 Dec | registry read at a pinned block, the decision function, the verdict record; fallback decision if the gate call stalls |
+| 5 Dec | the gate call, the log, the live run on Base Sepolia, the offline verifier |
+| 6 Dec | the log sample committed, the README section on the split, the video recorded and the submission filed |
 
 Each row is several small commits, not one. `ETHGLOBAL-WINDOW.md` Part 2 is
 updated as each lands.
@@ -161,18 +206,18 @@ updated as each lands.
 
 ## Requirements carried in from the x402 thread (30 November)
 
-These come from a public exchange on `x402-foundation/x402#4538`, after the grant
-application was filed. One participant, `zambodotdev`, committed publicly to
+These come from a public exchange on `x402-foundation/x402#4538`, after a grant
+application was filed there. One participant, `zambodotdev`, committed publicly to
 running the frozen case from the receipt side and posting the result on that
 thread. Everything below is what that run will check, so the build answers to it
 rather than to our own description.
 
 ### The chain
 
-**Base mainnet, not Concordium.** The ERC-8004 Identity Registry is a per-chain
-singleton at `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`, with the Reputation
-Registry at `0x8004BAa17C55a88189AE136b182e5fdA19dE9b63`. More than 256,000
-agents are registered there. The gate is Solidity on Base.
+**Base mainnet.** The ERC-8004 Identity Registry is a per-chain singleton at
+`0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`, with the Reputation Registry at
+`0x8004BAa17C55a88189AE136b182e5fdA19dE9b63`. More than 256,000 agents are
+registered there. The gate is Solidity on Base.
 
 ### The withdrawal trigger
 
@@ -208,14 +253,17 @@ registered before it runs, following the shape of #4198.
 ### What is still open
 
 - whether the micro-grant expects the endpoint live on mainnet before applying,
-  or a scoped plan with the testnet half already proven is enough (asked, no
-  answer)
-- whether the payout rail is USDC to a self-custodied wallet (Edison confirms it
-  for his own settlements; the foundation has not answered)
+  or a scoped plan with the testnet half already proven is enough
+- whether the payout rail is USDC to a self-custodied wallet
+
+Both were asked. The grant programme itself turned out not to exist: a repository
+collaborator answered on 1 December that there is currently no grants programme,
+so the application is moot and the thread's value is the specification above and
+the promised third-party run, not money.
 
 ### One thing we get back
 
-Their run report will state the Concordium observation as a fact about the
-draft, with our case as the worked example. The port made withdrawal a positive
-state, an explicit revoke and a status byte a later reader can point at. The
-Ethereum draft leaves it as an absence.
+Their run report will state the Concordium observation as a fact about the draft,
+with our case as the worked example. The port made withdrawal a positive state, an
+explicit revoke and a status byte a later reader can point at. The Ethereum draft
+leaves it as an absence.
