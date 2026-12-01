@@ -131,6 +131,9 @@ someone who was not there.
       refused. This is the check that the guarantee is on-chain.
 - [ ] `verify.mjs` re-reads the registry at the named block and reproduces both
       verdicts, with no network access to the server.
+- [ ] **The server is live at a public URL**, not a video and not a repository
+      link, reachable by anyone. This is a hard requirement for finalist judging
+      and the only place the Vultr host is used.
 - [ ] The unit tests run with no network. The live test is opt-in.
 - [ ] Everything runs against Base Sepolia, with a mainnet address recorded for
       the same deployment.
@@ -182,10 +185,18 @@ registry read, and to demonstrate the on-chain refusal separately by calling the
 contract. Weaker, but the schedule survives.
 
 **The demo video.** It is the single largest risk, because ETHGlobal requires a
-live voice with no synthesis, 2 to 4 minutes, at least 720p, and a submission that
-breaks any of those is rejected outright. The script and shot list are prepared
-before the window, and the recording is booked for the morning of 6 December, not
-the evening.
+live voice with no synthesis, **no background music**, 2 to 4 minutes, at least
+720p, uploaded to their own site, and a submission that breaks any of those is
+removed from the main judging queue. The script and shot list are prepared before
+the window, and the recording is booked for the morning of 6 December, not the
+evening.
+
+**The live deployment.** Finalist judging requires the project deployed and
+reachable by anyone with the link, and explicitly refuses a video or a repository
+as a substitute. The server therefore runs on the existing Vultr host, which
+already serves `agentcrashtest.com`. If the deployment slips, the fallback is a
+static page that describes the endpoint and links the recorded run, but that does
+not satisfy the requirement and the risk stays on the board until it is met.
 
 **The date.** The fallback decision, if the gate call stalls, is made on 4
 December, not later.
@@ -197,7 +208,7 @@ December, not later.
 | 3 Dec | `gate/` contract and its Foundry tests; `server/` skeleton and the 402 challenge |
 | 4 Dec | registry read at a pinned block, the decision function, the verdict record; fallback decision if the gate call stalls |
 | 5 Dec | the gate call, the log, the live run on Base Sepolia, the offline verifier |
-| 6 Dec | the log sample committed, the README section on the split, the video recorded and the submission filed |
+| 6 Dec | the log sample committed, the deploy to the Vultr host with a public URL, the README section on the split, the video recorded and the submission filed |
 
 Each row is several small commits, not one. `ETHGLOBAL-WINDOW.md` Part 2 is
 updated as each lands.
