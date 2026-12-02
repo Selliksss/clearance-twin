@@ -43,6 +43,7 @@ hackathon work.** It is the base the window builds on.
 | `63747e6` | 2026-12-01 | Design: rewrite the window plan for Base and ERC-8004 |
 | `2d49b64` | 2026-12-01 | Design: the live deployment the finalist rules require |
 | `aff5fc2` | 2026-12-01 | Video: script and shot list for the demo |
+| `2de5fcc` | 2026-12-02 | Design: one plan, three parts, no hour budgets |
 
 Verify with:
 
