@@ -17,6 +17,7 @@ import { probeB } from "../src/probe-b.ts";
 import { probeC } from "../src/probe-c.ts";
 import { probeD } from "../src/probe-d.ts";
 import { probeE } from "../src/probe-e.ts";
+import { probeF } from "../src/probe-f.ts";
 import { extractClaims } from "../src/claims.ts";
 import { applyContract } from "../src/report.ts";
 
@@ -164,6 +165,83 @@ test("E does not fire on an event carrying a value the contract computed", async
 
 test("E does not apply to an OpenAPI target and says so by not running", () => {
   assert.equal(probeE.applies(specTarget), false);
+});
+
+// ---------------------------------------------------------------- Probe F
+
+test("F finds a guard whose condition is true for every input", async () => {
+  // `require(amount >= 0)` on an unsigned integer: there is no value below zero
+  // for it to reject, so the check is reported as a pass without ever running.
+  const rows = await probeF.run(solTarget);
+  const deposit = rows.find((r) => r.surface.startsWith("deposit"));
+  assert.ok(deposit, `expected a row about deposit, got: ${rows.map((r) => r.surface).join(" | ")}`);
+  assert.equal(deposit!.verdict, "FINDING");
+  assert.match(deposit!.evidence[0]!.kind === "source" ? deposit!.evidence[0]!.quote : "", />=\s*0/);
+});
+
+test("F finds a guard written after the value has already left", async () => {
+  const rows = await probeF.run(solTarget);
+  const payout = rows.find((r) => r.surface.includes("after the transfer"));
+  assert.ok(payout, "payout guards after the transfer");
+  assert.equal(payout!.verdict, "FINDING");
+  assert.ok(payout!.evidence.length >= 2, "both the guard and the transfer are cited");
+});
+
+test("F finds a guard that exists only where the operation already failed", async () => {
+  const rows = await probeF.run(solTarget);
+  const caught = rows.find((r) => r.surface.includes("in a catch"));
+  assert.ok(caught, "trySettle guards only in its catch");
+  assert.equal(caught!.verdict, "FINDING");
+  assert.match(caught!.surface, /trySettle/);
+});
+
+test("a re-thrown error inside a catch is not a check that missed its path", async () => {
+  // The first run against x402 produced thirteen findings, every one of them a
+  // throw inside a catch, which is ordinary error propagation. The real case is a
+  // state write or a refusal that lives only in the handler.
+  const rethrow: Target = {
+    kind: "source",
+    origin: "src/Client.ts",
+    files: [
+      {
+        path: "src/Client.ts",
+        text: [
+          "async function fetchThing(url) {",
+          "  try {",
+          "    return await fetch(url);",
+          "  } catch (e) {",
+          "    throw new Error(`failed: ${e}`);",
+          "  }",
+          "}",
+        ].join("\n"),
+      },
+    ],
+  };
+  const rows = await probeF.run(rethrow);
+  assert.equal(rows.length, 0, "propagating an error is not a security finding");
+});
+
+test("F does not mistake a mention of transfer for a transfer", async () => {
+  // `parseExactTvmPayload` reads a field called transfer and was reported as a
+  // function that moves money.
+  const parser: Target = {
+    kind: "source",
+    origin: "src/parse.ts",
+    files: [
+      {
+        path: "src/parse.ts",
+        text: [
+          "function parsePayload(raw) {",
+          "  const { transfer, amount } = raw;",
+          "  if (amount < 0) throw new Error('negative');",
+          "  return transfer;",
+          "}",
+        ].join("\n"),
+      },
+    ],
+  };
+  const rows = await probeF.run(parser);
+  assert.equal(rows.length, 0, "a field named transfer is not a transfer");
 });
 
 // ---------------------------------------------------------------- The runner

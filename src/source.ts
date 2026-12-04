@@ -44,6 +44,24 @@ export function guardMentions(guard: Guard, param: string): boolean {
   return re.test(guard.expression);
 }
 
+/** The condition a guard tests, without the message it carries. */
+function conditionOf(raw: string): string {
+  // `amount >= 0, "amount must be positive"` -> `amount >= 0`. The message is a
+  // string literal after a top-level comma, and leaving it in made every
+  // always-true check unrecognisable because the expression never matched.
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i]!;
+    if (ch === '"' || ch === "'") inString = !inString;
+    if (inString) continue;
+    if (ch === "(" || ch === "[") depth++;
+    else if (ch === ")" || ch === "]") depth--;
+    else if (ch === "," && depth === 0) return raw.slice(0, i);
+  }
+  return raw;
+}
+
 /** Guards in `a` whose expression also appears in `b` (normalised). */
 function normalise(e: string): string {
   return e.replace(/\s+/g, " ").trim();
@@ -169,7 +187,7 @@ export function extractFunctions(rawText: string, file: string): SourceFunction[
       if (bt.startsWith("//") || bt.startsWith("*")) continue;
 
       const req = /\b(require|assert)\s*\(([^;]*)/.exec(bl);
-      if (req) guards.push({ kind: req[1]!, expression: normalise(req[2]!), line: k + 1 });
+      if (req) guards.push({ kind: req[1]!, expression: normalise(conditionOf(req[2]!)), line: k + 1 });
 
       const rv = /\brevert\b[^;]*(\(([^;]*)\))?/.exec(bl);
       if (rv && /\brevert\b/.test(bl) && !/\b(function|modifier)\b/.test(bl)) {

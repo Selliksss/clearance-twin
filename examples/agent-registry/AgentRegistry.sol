@@ -56,4 +56,32 @@ contract AgentRegistry {
     function previewFee(uint256 amount) external pure returns (uint256) {
         return (amount * 250) / 10000;
     }
+
+    // ---------------------------------------------------------------------
+    // The shapes Probe F looks for. Each is a check that exists in the source
+    // and cannot do the job it appears to do.
+
+    /// The condition is true for every input, so the guard never refuses.
+    /// `amount` is unsigned: there is no value below zero to reject.
+    function deposit(uint256 amount) external payable {
+        require(amount >= 0, "amount must be positive");
+        require(msg.value == amount, "underpaid");
+        agents[msg.sender].spent += amount;
+    }
+
+    /// The guard is written after the value has already left.
+    function payout(address to, uint256 amount) external {
+        payable(to).transfer(amount);
+        require(amount <= agents[msg.sender].spent, "amount exceeds what you deposited");
+    }
+
+    /// The guard exists only where the operation has already failed.
+    function trySettle(address seller, uint256 amount) external returns (bool) {
+        try this.settle{value: amount}(seller, amount) {
+            return true;
+        } catch {
+            require(amount > 0, "nothing to settle");
+            return false;
+        }
+    }
 }
