@@ -1,0 +1,131 @@
+/**
+ * Probe A over source code - the version that can actually find the class.
+ *
+ * The OpenAPI version compared what specs declared and found nothing, because specs
+ * declare shapes, not rules. This one compares what code does: two functions that
+ * take the same parameter, where one guards it and the other does not.
+ *
+ * That is the shape in SPEC.md: a guard that sits on the path where money does not
+ * move, and is missing on the path where it does.
+ */
+import type { Evidence, Row } from "./types.ts";
+import { extractFunctions, guardMentions, type SourceFunction } from "./source.ts";
+
+/** Words that mean a function moves value. */
+const MOVES_VALUE = /\b(transfer|send|pay|payout|withdraw|refund|release|settle|claim|mint|burn|swap|debit|credit)\b/i;
+
+/** Words that mean a function only reads. */
+const READS_ONLY = /\b(get|view|preview|quote|estimate|simulate|check|is[A-Z]|has[A-Z]|balanceOf|allowance)\b/;
+
+function movesValue(f: SourceFunction): boolean {
+  if (READS_ONLY.test(f.name)) return false;
+  if (MOVES_VALUE.test(f.name)) return true;
+  // A function that writes a transfer-like call in its body also moves value.
+  return /\b(transfer|transferFrom|safeTransfer|sendValue|call\{value)/.test(f.body);
+}
+
+/** Guards in `f` that test `param`. */
+function guardsOn(f: SourceFunction, param: string) {
+  return f.guards.filter((g) => guardMentions(g, param));
+}
+
+/**
+ * Group every function by each parameter name it takes.
+ *
+ * Siblings are linked by the parameter they share, not by the name they carry. A
+ * release and a refund are siblings because both take the payer, and that is exactly
+ * where a guard goes missing in practice.
+ */
+function byParameter(fns: SourceFunction[]): Map<string, SourceFunction[]> {
+  const m = new Map<string, SourceFunction[]>();
+  for (const f of fns) {
+    for (const p of f.params) {
+      const l = m.get(p);
+      if (l) l.push(f);
+      else m.set(p, [f]);
+    }
+  }
+  return m;
+}
+
+/**
+ * Run Probe A over extracted source.
+ *
+ * For every parameter name, compare the functions that take it. Where one guards it
+ * and another does not, and one of the two moves value, that is a finding. Where
+ * neither moves value, it is CANNOT_CHECK rather than a pass, because a missing
+ * guard on a getter is not a security claim.
+ */
+export function probeACode(fns: SourceFunction[]): Row[] {
+  const rows: Row[] = [];
+  const reported = new Set<string>();
+
+  for (const [param, group] of [...byParameter(fns).entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    if (group.length < 2) continue;
+
+    for (const guarded of group) {
+      const itsGuards = guardsOn(guarded, param);
+      if (itsGuards.length === 0) continue;
+
+      for (const bare of group) {
+        if (bare === guarded) continue;
+        // Skip if the other side guards this same parameter in any way.
+        if (guardsOn(bare, param).length > 0) continue;
+        // Skip the same declaration seen twice.
+        if (bare.file === guarded.file && bare.line === guarded.line) continue;
+
+        const key = `${param}|${guarded.file}:${guarded.line}|${bare.file}:${bare.line}`;
+        if (reported.has(key)) continue;
+        reported.add(key);
+
+        const g = itsGuards[0]!;
+        // The class is a guard missing on a path that moves value. If the unguarded
+        // side only reads, a missing guard there is not a security claim, and saying
+        // otherwise would be exactly the unearned finding this harness exists to catch.
+        const involvesValue = movesValue(bare);
+
+        if (!involvesValue) {
+          rows.push({
+            probe: "A",
+            surface: `${bare.signature} (${param})`,
+            verdict: "CANNOT_CHECK",
+            evidence: [],
+            note: `${bare.signature} does not guard ${param} where ${guarded.signature} does, but neither side moves value, so the impact is not established`,
+          });
+          continue;
+        }
+
+        const evidence: Evidence[] = [
+          {
+            kind: "source",
+            location: `${guarded.file}:${guarded.line}`,
+            quote: `${guarded.signature} - ${g.kind}(${g.expression})`,
+          },
+          {
+            kind: "source",
+            location: `${bare.file}:${bare.line}`,
+            quote: `${bare.signature} - no guard on ${param}`,
+          },
+        ];
+
+        rows.push({
+          probe: "A",
+          surface: `${bare.signature} (${param})`,
+          verdict: "FINDING",
+          evidence,
+          differsFrom: `${guarded.signature} at ${guarded.file}:${guarded.line}`,
+          note: `${param} is guarded in ${guarded.name} (${g.kind}) and unguarded in ${bare.name}, and one of the two moves value`,
+        });
+      }
+    }
+  }
+
+  return rows;
+}
+
+/** Convenience: read several files and run the probe. */
+export function probeACodeFromFiles(files: Array<{ path: string; text: string }>, targetName?: string): Row[] {
+  const fns: SourceFunction[] = [];
+  for (const f of files) fns.push(...extractFunctions(f.text, f.path));
+  return probeACode(fns);
+}
