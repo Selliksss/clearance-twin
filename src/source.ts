@@ -1,0 +1,221 @@
+/**
+ * Read source code into functions we can compare.
+ *
+ * Probe A over OpenAPI found nothing, because a spec describes the shape of a
+ * request and not the rule that governs it. The rule lives in code. So this reads
+ * code: for each function, the parameters it takes and the guards it applies.
+ *
+ * Deliberately a reader, not a parser. It works on the shape that matters here:
+ * a function signature, a parameter list, and the checks written inside the body.
+ * It does not try to understand the language, and it says so when it cannot tell.
+ * See SPEC.md §4, Probe A.
+ */
+import type { FieldRef } from "./types.ts";
+
+export interface SourceFunction {
+  /** e.g. "release(uint256,address)". */
+  signature: string;
+  /** The bare name, e.g. "release". */
+  name: string;
+  /** The file it came from. */
+  file: string;
+  /** 1-based line of the declaration. */
+  line: number;
+  /** Parameter names, in order. */
+  params: string[];
+  /** Guards written in the body: require/assert/revert/if-revert, and modifiers. */
+  guards: Guard[];
+  /** The whole body text, so a guard can be quoted. */
+  body: string;
+}
+
+export interface Guard {
+  /** "require", "assert", "revert", "modifier", "custom-error". */
+  kind: string;
+  /** What the guard tests, as written. */
+  expression: string;
+  /** Line number. */
+  line: number;
+}
+
+/** A guard that mentions a parameter is the interesting kind. */
+export function guardMentions(guard: Guard, param: string): boolean {
+  const re = new RegExp(`\\b${param.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+  return re.test(guard.expression);
+}
+
+/** Guards in `a` whose expression also appears in `b` (normalised). */
+function normalise(e: string): string {
+  return e.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Extract functions from a source file.
+ *
+ * Handles Solidity and Rust because those are the two the targets are written in.
+ * A function is recognised by its declaration and matched to its body by brace
+ * counting, which is enough to know what is inside it without parsing the language.
+ */
+/**
+ * Blank out comments without moving any line, so a guard that is commented out is
+ * never counted as a guard and every reported line number still points at the real
+ * line in the file. Block comments are replaced by spaces, line comments truncated.
+ */
+export function stripComments(text: string): string {
+  const out: string[] = [];
+  let inBlock = false;
+  for (const line of text.split("\n")) {
+    let result = "";
+    let i = 0;
+    while (i < line.length) {
+      if (inBlock) {
+        const close = line.indexOf("*/", i);
+        if (close === -1) {
+          result += " ".repeat(line.length - i);
+          i = line.length;
+        } else {
+          result += " ".repeat(close + 2 - i);
+          i = close + 2;
+          inBlock = false;
+        }
+        continue;
+      }
+      const open = line.indexOf("/*", i);
+      const lineComment = line.indexOf("//", i);
+      if (lineComment !== -1 && (open === -1 || lineComment < open)) {
+        result += line.slice(i, lineComment);
+        i = line.length;
+        continue;
+      }
+      if (open !== -1) {
+        result += line.slice(i, open);
+        inBlock = true;
+        i = open;
+        continue;
+      }
+      result += line.slice(i);
+      i = line.length;
+    }
+    out.push(result);
+  }
+  return out.join("\n");
+}
+
+export function extractFunctions(rawText: string, file: string): SourceFunction[] {
+  const lines = stripComments(rawText).split("\n");
+  const out: SourceFunction[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    const trimmed = line.trim();
+
+    // Skip comments so a commented-out guard is never counted as a guard.
+    if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) continue;
+
+    // Solidity: function name(params) visibility ... {
+    // Rust:     pub fn name(params) -> T {
+    const m =
+      /(?:^|\s)function\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/.exec(line) ??
+      /(?:^|\s)fn\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/.exec(line);
+    if (!m) continue;
+
+    const name = m[1]!;
+    const paramList = m[2]!;
+    const params = paramList
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((p) => {
+        // Solidity: "address seller" / Rust: "seller: Address"
+        const parts = p.split(/\s+/);
+        if (parts.length >= 2) return parts[parts.length - 1]!.replace(/[^A-Za-z0-9_]/g, "");
+        const colon = p.split(":");
+        return (colon[colon.length - 1] ?? p).trim().replace(/[^A-Za-z0-9_]/g, "");
+      })
+      .filter((p) => p.length > 0 && p !== "_");
+
+    // Find the body by brace counting from the declaration line.
+    let depth = 0;
+    let started = false;
+    let end = i;
+    for (let j = i; j < lines.length; j++) {
+      const l = lines[j]!;
+      for (const ch of l) {
+        if (ch === "{") {
+          depth++;
+          started = true;
+        } else if (ch === "}") {
+          depth--;
+        }
+      }
+      if (started && depth <= 0) {
+        end = j;
+        break;
+      }
+      if (j - i > 400) {
+        end = j;
+        break;
+      }
+    }
+
+    const body = lines.slice(i, end + 1).join("\n");
+    const guards: Guard[] = [];
+
+    // Guards: require/assert/revert, Rust assert!/require-style, and modifiers
+    // declared on the signature line.
+    for (let k = i; k <= end; k++) {
+      const bl = lines[k]!;
+      const bt = bl.trim();
+      if (bt.startsWith("//") || bt.startsWith("*")) continue;
+
+      const req = /\b(require|assert)\s*\(([^;]*)/.exec(bl);
+      if (req) guards.push({ kind: req[1]!, expression: normalise(req[2]!), line: k + 1 });
+
+      const rv = /\brevert\b[^;]*(\(([^;]*)\))?/.exec(bl);
+      if (rv && /\brevert\b/.test(bl) && !/\b(function|modifier)\b/.test(bl)) {
+        guards.push({ kind: "revert", expression: normalise(rv[2] ?? bt), line: k + 1 });
+      }
+
+      // Rust: if cond { return Err / panic / assert!
+      const ra = /\b(assert!|assert_eq!|panic!|ensure!)\s*\(([^;]*)/.exec(bl);
+      if (ra) guards.push({ kind: ra[1]!, expression: normalise(ra[2]!), line: k + 1 });
+    }
+
+    // Modifiers on the declaration line (Solidity), which run before the body.
+    const sigLine = lines[i]!;
+    const mods = sigLine.match(/\b(only[A-Z]\w*|nonReentrant|whenNotPaused|initializer|onlyOwner|onlyRole\s*\([^)]*\))/g);
+    if (mods) {
+      for (const mod of mods) {
+        guards.push({ kind: "modifier", expression: mod, line: i + 1 });
+      }
+    }
+
+    out.push({
+      signature: `${name}(${params.join(",")})`,
+      name,
+      file,
+      line: i + 1,
+      params,
+      guards,
+      body,
+    });
+
+    i = end;
+  }
+
+  return out;
+}
+
+/** Every function across several files, keyed by bare name. */
+export function functionsByName(fns: SourceFunction[]): Map<string, SourceFunction[]> {
+  const m = new Map<string, SourceFunction[]>();
+  for (const f of fns) {
+    const l = m.get(f.name);
+    if (l) l.push(f);
+    else m.set(f.name, [f]);
+  }
+  return m;
+}
+
+/** Not used yet, kept so the type import above is honest about intent. */
+export type { FieldRef };
