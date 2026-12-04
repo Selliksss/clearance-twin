@@ -34,6 +34,22 @@ const NOT_PRODUCT =
 const EXTERNAL_CALL =
   /\.\s*(call|delegatecall|staticcall|transfer|transferFrom|safeTransfer|safeTransferFrom|send)\s*\(|\.call\s*\{|payable\s*\([^)]*\)\s*\./;
 
+/**
+ * A modifier that already defends the ordering.
+ *
+ * Shape 1 below is the classic check/effect inversion, and on a first run against a
+ * well-audited repository it fired on every function that calls out and writes state
+ * afterwards. Sablier alone produced thirty-nine of them, all false: every one of
+ * those functions carries `nonReentrant`, which is exactly the defence the shape is
+ * about. Reporting the shape without looking for the defence is the unearned claim
+ * this harness exists to catch.
+ */
+const REENTRANCY_GUARD = /\b(no|non)?_?reentran(t|cy)/i;
+
+function hasReentrancyGuard(fn: SourceFunction): boolean {
+  return fn.guards.some((g) => REENTRANCY_GUARD.test(g.expression));
+}
+
 /** A write to contract state: a mapping or a variable, not a local `let`/`const`. */
 function stateWrites(fn: SourceFunction): Array<{ line: number; text: string }> {
   const out: Array<{ line: number; text: string }> = [];
@@ -99,40 +115,64 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
     // 1. An external call before the state it depends on has been settled. This is
     //    the classic re-entrancy ordering, stated as an ordering rather than as a
     //    pattern name, because the pattern name is what gets argued about.
-    if (external && writes.length > 0 && writes.some((w) => w.line > external.line)) {
+    //
+    //    Only when nothing on the function already defends it. With a reentrancy
+    //    guard in place the ordering is deliberate and safe, and reporting it would
+    //    be the same unearned claim in the opposite direction.
+    if (
+      external &&
+      writes.length > 0 &&
+      writes.some((w) => w.line > external.line) &&
+      !hasReentrancyGuard(fn)
+    ) {
       const after = writes.find((w) => w.line > external.line)!;
       rows.push({
         probe: "G",
         surface: `${fn.signature} (external call before the state write)`,
-        verdict: "FINDING",
-        differsFrom: "a function that settles its own state before it calls out",
+        verdict: "CANNOT_CHECK",
         evidence: [
           { kind: "source", location: `${fn.file}:${external.line}`, quote: external.text },
           { kind: "source", location: `${fn.file}:${after.line}`, quote: after.text },
         ],
-        note: `the contract calls out at line ${external.line} and only updates its own state at line ${after.line}, so the callee can re-enter and read the value this function has not yet written; whether that callee is hostile needs the deployment`,
+        note: `the contract calls out at line ${external.line} and only updates its own state at line ${after.line}, with no reentrancy guard on the function; whether a caller can stand in that gap and read the unwritten value needs the deployment, so this is a lead rather than a finding`,
       });
       continue;
     }
 
     // 2. A guard written after the assignment of the value it constrains.
+    //
+    //    Only a defect when something external happens in between. A revert undoes
+    //    every write in the transaction, so a check that runs after a write is
+    //    harmless on its own; it matters when the caller has been handed control
+    //    before the check, which is the re-entrancy window. Without that condition
+    //    this shape fired on every trailing `assert`, and Sablier's invariants came
+    //    back as findings.
+    if (hasReentrancyGuard(fn)) continue;
+
     for (const guard of fn.guards) {
+      if (guard.kind === "modifier") continue;
       for (const param of fn.params) {
         if (!new RegExp(`\\b${param.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(guard.expression)) {
           continue;
         }
         const early = assignmentOf(fn, guard.line, param, "before");
         if (!early) continue;
+        // Is there an external call between the write and the check?
+        const lines = fn.body.split("\n");
+        const between = lines.some((l, i) => {
+          const at = fn.line + i;
+          return at > early.line && at < guard.line && EXTERNAL_CALL.test(l);
+        });
+        if (!between) continue;
         rows.push({
           probe: "G",
           surface: `${fn.signature} (${guard.kind} after the write it constrains)`,
-          verdict: "FINDING",
-          differsFrom: "a guard that runs before the state it constrains is committed",
+          verdict: "CANNOT_CHECK",
           evidence: [
             { kind: "source", location: `${fn.file}:${early.line}`, quote: early.text },
             { kind: "source", location: `${fn.file}:${guard.line}`, quote: `${guard.kind}(${guard.expression})` },
           ],
-          note: `${param} is written at line ${early.line} and only checked at line ${guard.line}, so the guard runs after the caller's value has already been committed to state`,
+          note: `${param} is written at line ${early.line} and only checked at line ${guard.line}, and something external happens in between; whether that window is reachable needs the deployment, so this is a lead rather than a finding`,
         });
         break;
       }

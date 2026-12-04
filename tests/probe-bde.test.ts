@@ -43,11 +43,17 @@ const specTarget = await loadTarget(join(examples, "divergent-api", "openapi.jso
 
 // ---------------------------------------------------------------- Probe B
 
-test("B finds a value the caller declares about itself and no guard touches", async () => {
+test("B names a value the caller declares about itself, and stops short of a finding", async () => {
+  // `registerAgent(human)` is exactly the shape B is for: the caller declares a
+  // property about itself and no guard touches it. What a static read cannot show is
+  // whether anything downstream *trusts* that value, and that is the whole finding.
+  // Calling it a finding without that evidence is the unearned claim this harness
+  // exists to catch, so the verdict is CANNOT_CHECK with the shape named in the note.
   const rows = await probeB.run(solTarget);
   const human = rows.find((r) => r.surface.includes("human"));
   assert.ok(human, "registerAgent(human) should be examined");
-  assert.equal(human!.verdict, "FINDING");
+  assert.equal(human!.verdict, "CANNOT_CHECK");
+  assert.match(human!.note ?? "", /needs the live target/);
   assert.ok(human!.evidence[0]!.kind === "source");
   // The file, not a fixed line: the example grows, and a test pinned to a line
   // number fails for a reason that has nothing to do with what it checks.
@@ -95,13 +101,19 @@ test("the claim reader ignores headings, badges and tables", () => {
   assert.equal(claims.length, 0);
 });
 
-test("C finds a published promise with nothing behind it", async () => {
+test("C reports a published promise with nothing behind it as a lead, not a finding", async () => {
   // The example README promises a human-label check. The contract stores whatever
   // label the caller sends, so no guard mentions it.
+  //
+  // Silence in the files that were read is not a contradiction. The rule may be kept
+  // in a dependency, in a config or at runtime, and a static read cannot tell a
+  // promise nobody kept from one kept out of sight. This is the single largest source
+  // of noise on a first run, so it is a lead and says so.
   const rows = await probeC.run(solTarget);
   const label = rows.find((r) => r.surface.includes("human label"));
   assert.ok(label, `expected a row about the human label, got: ${rows.map((r) => r.surface).join(" | ")}`);
-  assert.equal(label!.verdict, "FINDING");
+  assert.equal(label!.verdict, "CANNOT_CHECK");
+  assert.match(label!.note ?? "", /lead for the live target/);
   assert.ok(label!.evidence[0]!.kind === "source");
   assert.match(label!.evidence[0]!.location, /README\.md/);
 });
@@ -258,15 +270,51 @@ test("G finds an external call made before the state it depends on", async () =>
   const rows = await probeG.run(solTarget);
   const claim = rows.find((r) => r.surface.startsWith("claimReward"));
   assert.ok(claim, `expected a row about claimReward, got: ${rows.map((r) => r.surface).join(" | ")}`);
-  assert.equal(claim!.verdict, "FINDING");
+  // The ordering is a fact; whether a caller can stand in the gap needs the
+  // deployment. Reported as a lead, with both the call and the write cited so the
+  // reader can look at the two lines and decide.
+  assert.equal(claim!.verdict, "CANNOT_CHECK");
+  assert.match(claim!.note ?? "", /lead rather than a finding/);
   assert.ok(claim!.evidence.length >= 2, "both the call and the write are cited");
 });
 
-test("G finds a guard written after the value it constrains is committed", async () => {
-  const rows = await probeG.run(solTarget);
-  const limit = rows.find((r) => r.surface.startsWith("raiseLimit"));
-  assert.ok(limit, "raiseLimit writes before it checks");
-  assert.equal(limit!.verdict, "FINDING");
+test("G reports a guard after the write only when something external sits between them", async () => {
+  // A revert undoes every write in the transaction, so a check that runs after a
+  // write is harmless on its own. It becomes a window only when the caller has been
+  // handed control before the check. Without that condition this shape fired on every
+  // trailing `assert`, and Sablier's own invariants came back as findings.
+  const fixture = (withCall: boolean): Target => ({
+    kind: "source",
+    origin: "src/Limit.sol",
+    files: [
+      {
+        path: "src/Limit.sol",
+        text: [
+          "contract Limit {",
+          "  mapping(address => uint256) limit;",
+          "  function raiseLimit(address who, uint256 amount) external {",
+          "    limit[who] = amount;",
+          ...(withCall ? ["    token.safeTransfer(who, amount);"] : []),
+          '    require(amount <= 1000, "too high");',
+          "  }",
+          "}",
+        ].join("\n"),
+      },
+    ],
+  });
+
+  const withCall = await probeG.run(fixture(true));
+  const limit = withCall.find((r) => r.surface.startsWith("raiseLimit"));
+  assert.ok(limit, `expected a row about raiseLimit, got: ${withCall.map((r) => r.surface).join(" | ")}`);
+  assert.equal(limit!.verdict, "CANNOT_CHECK");
+  assert.ok(limit!.evidence.length >= 2, "both the write and the check are cited");
+
+  const withoutCall = await probeG.run(fixture(false));
+  assert.equal(
+    withoutCall.length,
+    0,
+    "a check after a write with nothing external in between is undone by the revert, so there is no window to report",
+  );
 });
 
 test("G does not report an ordinary guard that precedes its assignment", async () => {

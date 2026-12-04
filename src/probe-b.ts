@@ -176,11 +176,14 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
       });
 
       if (guardsOnParam.length === 0) {
+        // "Used unchecked" is true of almost every parameter in every function, so on
+        // its own it establishes nothing. What would make it a finding is evidence
+        // that something downstream *trusts* the value, and that is a question about
+        // the live target. Reported as a lead.
         rows.push({
           probe: "B",
           surface: `${fn.signature} (${param})`,
-          verdict: "FINDING",
-          differsFrom: "a value the caller supplies is used with no check at all",
+          verdict: "CANNOT_CHECK",
           evidence: [
             {
               kind: "source",
@@ -188,14 +191,13 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
               quote: `${fn.name} takes ${param} and applies no guard to it`,
             },
           ],
-          note: `${param} is supplied by the caller and used unchecked; whether that is wrong depends on what it describes`,
+          note: `${param} is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target`,
         });
       } else if (selfReferential.length === 0) {
         rows.push({
           probe: "B",
           surface: `${fn.signature} (${param})`,
-          verdict: "FINDING",
-          differsFrom: "the only check is presence, not value",
+          verdict: "CANNOT_CHECK",
           evidence: [
             {
               kind: "source",
@@ -203,7 +205,7 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
               quote: guardsOnParam[0]!.expression,
             },
           ],
-          note: `${param} is checked for presence only, so the caller still decides what it says`,
+          note: `${param} is checked for presence only, so the caller still decides what it says; whether the surface then presents it as established fact needs the live target`,
         });
       } else {
         rows.push({

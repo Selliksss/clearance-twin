@@ -89,17 +89,24 @@ function byParameter(fns: SourceFunction[]): Map<string, SourceFunction[]> {
  * and another does not, and one of the two moves value, that is a finding. Where
  * neither moves value, it is CANNOT_CHECK rather than a pass, because a missing
  * guard on a getter is not a security claim.
+ *
+ * One row per unguarded surface, not one per pair. A surface that differs from five
+ * guarded siblings is one finding with five comparisons; emitting it five times made
+ * the report look five times as large as the work behind it, and a reader who counts
+ * rows would have been misled.
  */
 export function probeACode(fns: SourceFunction[]): Row[] {
   const rows: Row[] = [];
-  const reported = new Set<string>();
 
   for (const [param, group] of [...byParameter(fns).entries()].sort(([a], [b]) => a.localeCompare(b))) {
     if (group.length < 2) continue;
 
+    // Every function in this group that leaves `param` unguarded, with the guarded
+    // siblings it differs from.
+    const unguarded = new Map<SourceFunction, SourceFunction[]>();
+
     for (const guarded of group) {
-      const itsGuards = guardsOn(guarded, param);
-      if (itsGuards.length === 0) continue;
+      if (guardsOn(guarded, param).length === 0) continue;
 
       for (const bare of group) {
         if (bare === guarded) continue;
@@ -112,49 +119,54 @@ export function probeACode(fns: SourceFunction[]): Row[] {
         // `amount` in two unrelated modules.
         if (!plausibleSiblings(guarded, bare)) continue;
 
-        const key = `${param}|${guarded.file}:${guarded.line}|${bare.file}:${bare.line}`;
-        if (reported.has(key)) continue;
-        reported.add(key);
+        const list = unguarded.get(bare);
+        if (list) list.push(guarded);
+        else unguarded.set(bare, [guarded]);
+      }
+    }
 
-        const g = itsGuards[0]!;
-        // The class is a guard missing on a path that moves value. If the unguarded
-        // side only reads, a missing guard there is not a security claim, and saying
-        // otherwise would be exactly the unearned finding this harness exists to catch.
-        const involvesValue = movesValue(bare);
-
-        if (!involvesValue) {
-          rows.push({
-            probe: "A",
-            surface: `${bare.signature} (${param})`,
-            verdict: "CANNOT_CHECK",
-            evidence: [],
-            note: `${bare.signature} does not guard ${param} where ${guarded.signature} does, but neither side moves value, so the impact is not established`,
-          });
-          continue;
-        }
-
-        const evidence: Evidence[] = [
-          {
-            kind: "source",
-            location: `${guarded.file}:${guarded.line}`,
-            quote: `${guarded.signature} - ${g.kind}(${g.expression})`,
-          },
-          {
-            kind: "source",
-            location: `${bare.file}:${bare.line}`,
-            quote: `${bare.signature} - no guard on ${param}`,
-          },
-        ];
-
+    for (const [bare, guards] of unguarded) {
+      const g = guardsOn(guards[0]!, param)[0]!;
+      // The class is a guard missing on a path that moves value. If the unguarded
+      // side only reads, a missing guard there is not a security claim, and saying
+      // otherwise would be exactly the unearned finding this harness exists to catch.
+      if (!movesValue(bare)) {
         rows.push({
           probe: "A",
           surface: `${bare.signature} (${param})`,
-          verdict: "FINDING",
-          evidence,
-          differsFrom: `${guarded.signature} at ${guarded.file}:${guarded.line}`,
-          note: `${param} is guarded in ${guarded.name} (${g.kind}) and unguarded in ${bare.name}, and one of the two moves value`,
+          verdict: "CANNOT_CHECK",
+          evidence: [],
+          note: `${bare.signature} does not guard ${param} where ${guards[0]!.signature} does, but neither side moves value, so the impact is not established`,
         });
+        continue;
       }
+
+      const evidence: Evidence[] = [
+        {
+          kind: "source",
+          location: `${bare.file}:${bare.line}`,
+          quote: `${bare.signature} - no guard on ${param}`,
+        },
+        ...guards.slice(0, 3).map((sibling) => {
+          const sg = guardsOn(sibling, param)[0]!;
+          return {
+            kind: "source" as const,
+            location: `${sibling.file}:${sibling.line}`,
+            quote: `${sibling.signature} - ${sg.kind}(${sg.expression})`,
+          };
+        }),
+      ];
+
+      const others = guards.length > 1 ? `, and ${guards.length - 1} other guarded sibling(s) of the same parameter` : "";
+
+      rows.push({
+        probe: "A",
+        surface: `${bare.signature} (${param})`,
+        verdict: "FINDING",
+        evidence,
+        differsFrom: `${guards[0]!.signature} at ${guards[0]!.file}:${guards[0]!.line}`,
+        note: `${param} is guarded in ${guards[0]!.name} (${g.kind}) and unguarded in ${bare.name}, and one of the two moves value${others}`,
+      });
     }
   }
 

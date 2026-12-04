@@ -145,11 +145,17 @@ async function overSource(target: Extract<Target, { kind: "source" }>): Promise<
           note: `"${claim.text.slice(0, 120)}" (${location}); the code mentions this subject at ${touch.where}, but whether the rule actually fires needs the live target`,
         });
       } else {
+        // Silence in the files that were read is not a contradiction. The rule may
+        // live in a dependency, in a config, in generated code or in the runtime, and
+        // a static read cannot tell a promise nobody kept from one kept out of sight.
+        // Reporting this as a finding was the single largest source of noise on a
+        // first run: on x402 it produced twelve, all of them README sentences with no
+        // guard named after them. They are leads for the live half, so they are
+        // labelled as leads.
         rows.push({
           probe: "C",
           surface: `${claim.verb} ${claim.subject}`,
-          verdict: "FINDING",
-          differsFrom: "the promise the project publishes about itself",
+          verdict: "CANNOT_CHECK",
           evidence: [
             {
               kind: "source",
@@ -157,7 +163,7 @@ async function overSource(target: Extract<Target, { kind: "source" }>): Promise<
               quote: claim.text.slice(0, 160),
             },
           ],
-          note: `the project promises to ${claim.verb} ${claim.subject} and no guard in the code mentions it; the rule as published has nothing behind it`,
+          note: `the project promises to ${claim.verb} ${claim.subject} and no guard in the files read mentions it; that is a lead for the live target, not a contradiction, because the rule may be kept somewhere this read cannot see`,
         });
       }
     }
