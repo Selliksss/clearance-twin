@@ -16,11 +16,13 @@
  */
 import {
   Client,
-  ContractCreateFlow,
+  ContractCreateTransaction,
   ContractCallQuery,
   ContractFunctionParameters,
+  FileCreateTransaction,
   PrivateKey,
   AccountId,
+  Hbar,
 } from "@hashgraph/sdk";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -85,7 +87,30 @@ console.log(`bytecode: ${bytecode.length / 2} bytes`);
 console.log("");
 
 console.log("creating the contract...");
-const created = await new ContractCreateFlow().setBytecode(bytecode).setGas(1_500_000).execute(client);
+
+// Done by hand rather than through ContractCreateFlow. The flow wraps a file create
+// and a contract create and sets no fee ceiling of its own, and the ceiling it
+// inherits is below what the network asks: the first attempt died on
+// INSUFFICIENT_TX_FEE while appending the bytecode file. Each step here carries its
+// own ceiling, and a ceiling is a maximum rather than a charge.
+const fileTx = await new FileCreateTransaction()
+  .setKeys([operatorKey.publicKey])
+  .setContents(bytecode)
+  .setMaxTransactionFee(new Hbar(20))
+  .execute(client);
+const fileReceipt = await fileTx.getReceipt(client);
+const fileId = fileReceipt.fileId;
+
+if (!fileId) {
+  console.error("no file id in the receipt - the bytecode was not stored");
+  process.exit(1);
+}
+
+const created = await new ContractCreateTransaction()
+  .setBytecodeFileId(fileId)
+  .setGas(1_500_000)
+  .setMaxTransactionFee(new Hbar(40))
+  .execute(client);
 const receipt = await created.getReceipt(client);
 const contractId = receipt.contractId;
 
@@ -95,6 +120,17 @@ if (!contractId) {
 }
 
 const record = await created.getRecord(client);
+
+// The EVM address, which the mirror node needs: it answers "to field invalid
+// hexadecimal string" if it is given the Hedera id instead. Read from the mirror
+// rather than derived, so what is written down is what the network reports.
+let evmAddress = null;
+try {
+  const res = await fetch(`https://${network === "mainnet" ? "mainnet-public" : "testnet"}.mirrornode.hedera.com/api/v1/contracts/${contractId.toString()}`);
+  if (res.ok) evmAddress = (await res.json()).evm_address ?? null;
+} catch {
+  // Not fatal: the read script says so plainly if it is missing.
+}
 
 // Read the issuer back before writing anything down, so the record on disk never
 // claims a state the chain does not have.
@@ -120,6 +156,7 @@ writeFileSync(
     {
       network,
       contractId: contractId.toString(),
+      evmAddress,
       operator: operatorId.toString(),
       issuer,
       transactionId: created.transactionId.toString(),

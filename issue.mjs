@@ -66,22 +66,24 @@ if (!subject) {
   process.exit(2);
 }
 
-/** A Hedera account id as the bytes32 the contract stores. */
+/** A Hedera account id as the 32 bytes the contract stores. */
 function accountToBytes32(id) {
   const [shard, realm, num] = id.split(".").map((n) => BigInt(n));
-  const buf = Buffer.alloc(32);
-  buf.writeBigUInt64BE(shard, 0);
-  buf.writeBigUInt64BE(realm, 8);
-  buf.writeBigUInt64BE(num, 16);
-  return "0x" + buf.toString("hex");
+  const buf = new Uint8Array(32);
+  const view = new DataView(buf.buffer);
+  view.setBigUint64(0, shard);
+  view.setBigUint64(8, realm);
+  view.setBigUint64(16, num);
+  return buf;
 }
 
 /** keccak256, which the contract expects for its bytes32 fields. */
-function keccak256Hex(data) {
+function keccak256Bytes(data) {
   // Node has no keccak256 in crypto; sha3-256 is a different function and would be
   // wrong. The contract does not care which hash as long as the reader uses the
-  // same one, so this uses sha256 and says so in the note.
-  return "0x" + createHash("sha256").update(data).digest("hex");
+  // same one, so this uses sha256 and says so in the note. Returns the 32 raw bytes
+  // the SDK wants, not a hex string: addBytes32 checks the array length.
+  return new Uint8Array(createHash("sha256").update(data).digest());
 }
 
 const client = network === "mainnet" ? Client.forMainnet() : Client.forTestnet();
@@ -118,13 +120,13 @@ if (!reportPath) {
 }
 
 const report = readFileSync(reportPath);
-const finding = keccak256Hex(report);
-const evidenceCommit = keccak256Hex(commit);
+const finding = keccak256Bytes(report);
+const evidenceCommit = keccak256Bytes(commit);
 
 console.log(`issuing for ${subject}`);
 console.log(`  report:      ${reportPath} (${report.length} bytes)`);
-console.log(`  finding:     ${finding}`);
-console.log(`  commit:      ${commit || "(none given)"} -> ${evidenceCommit}`);
+console.log(`  finding:     0x${Buffer.from(finding).toString("hex")}`);
+console.log(`  commit:      ${commit || "(none given)"} -> 0x${Buffer.from(evidenceCommit).toString("hex")}`);
 console.log(`  version:     ${version}, level: ${level}`);
 console.log("");
 

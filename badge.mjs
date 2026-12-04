@@ -2,17 +2,25 @@
 /**
  * The live read - what a badge actually does.
  *
- *   node badge.mjs --network testnet --account 0.0.10969859
+ *   node badge.mjs --network testnet --account 0.0.11719379
  *
- * No key needed. This is the part that has to work for anybody, anywhere, with no
- * account and no permission from us: ask the contract, print what it says. If the
- * answer is "not live", the badge is not shown, and that includes the case where
- * the certificate was never issued - absence must not read as a pass.
+ * No key, no account, no operator, and no SDK. That was the whole point, and it is why
+ * this does not use ContractCallQuery: a contract call query on Hedera is a paid query
+ * and the SDK refuses to run one without an operator, so the badge would have needed a
+ * funded account to check somebody else's certificate. A badge only its issuer can read
+ * is not a badge.
+ *
+ * The mirror node is a public read-only REST API over the same state, callable with
+ * curl by anyone. That is exactly the property being claimed, so the read uses it.
+ *
+ * Absence must not read as a pass: `live` is false both when a certificate was revoked
+ * and when none was ever issued, and the two are told apart by whether issuedAt is zero.
  */
-import { Client, ContractCallQuery, ContractFunctionParameters } from "@hashgraph/sdk";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { keccak256 } from "@ethersproject/keccak256";
+import { toUtf8Bytes } from "@ethersproject/strings";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -25,47 +33,92 @@ const network = arg("network", "testnet") === "mainnet" ? "mainnet" : "testnet";
 const subject = arg("account");
 
 if (!subject) {
-  console.error("--account is required, e.g. --account 0.0.10969859");
+  console.error("--account is required, e.g. --account 0.0.11719379");
   process.exit(2);
 }
 
 const deployment = JSON.parse(readFileSync(join(here, `deployment.${network}.json`), "utf8"));
 const contractId = deployment.contractId;
 
+const MIRROR =
+  network === "mainnet"
+    ? "https://mainnet-public.mirrornode.hedera.com"
+    : "https://testnet.mirrornode.hedera.com";
+
+/** A Hedera account id as the 32 bytes the contract stores. */
 function accountToBytes32(id) {
   const [shard, realm, num] = id.split(".").map((n) => BigInt(n));
-  const buf = Buffer.alloc(32);
-  buf.writeBigUInt64BE(shard, 0);
-  buf.writeBigUInt64BE(realm, 8);
-  buf.writeBigUInt64BE(num, 16);
-  return "0x" + buf.toString("hex");
+  const buf = new Uint8Array(32);
+  const view = new DataView(buf.buffer);
+  view.setBigUint64(0, shard);
+  view.setBigUint64(8, realm);
+  view.setBigUint64(16, num);
+  return buf;
 }
 
-// A read needs no operator: this is the whole point of the badge being a read.
-const client = network === "mainnet" ? Client.forMainnet() : Client.forTestnet();
+// read(bytes32): the selector, then the 32-byte argument. Built by hand so this file
+// carries no ABI library and no SDK. The point is that the reader is ordinary HTTP.
+//
+// The selector is computed from the signature rather than written down. The first
+// version hardcoded 0x3ce5c3c1 from memory, the contract reverted on it, and the real
+// value is 0x61da1439. A guessed constant in a verifier is exactly the kind of unearned
+// claim this project exists to catch, so it is derived here.
+const selector = keccak256(toUtf8Bytes("read(bytes32)")).slice(0, 10);
+const calldata = selector + Buffer.from(accountToBytes32(subject)).toString("hex");
 
-const answer = await new ContractCallQuery()
-  .setContractId(contractId)
-  .setGas(200_000)
-  .setFunction("read", new ContractFunctionParameters().addBytes32(accountToBytes32(subject)))
-  .execute(client);
+// `to` has to be the contract's EVM address, not its Hedera id: the mirror node answers
+// "to field invalid hexadecimal string" for the latter.
+const to = deployment.evmAddress;
+const url = `${MIRROR}/api/v1/contracts/call`;
 
-const live = answer.getBool(0);
-const finding = answer.getBytes32(1);
-const evidenceCommit = answer.getBytes32(2);
-const version = answer.getUint8(3);
-const level = answer.getUint8(4);
-const issuedAt = answer.getUint64(5);
+if (!to) {
+  console.error(`deployment.${network}.json has no evmAddress, so the mirror node cannot be asked.`);
+  console.error("Re-run deploy.mjs, which now records it.");
+  process.exit(2);
+}
+
+let result;
+try {
+  // The mirror node takes this as a POST with a JSON body. A GET answers 405, which is
+  // how this was found.
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ to, data: calldata, estimate: false }),
+  });
+  if (!res.ok) throw new Error(`mirror node answered ${res.status}`);
+  const body = await res.json();
+  result = body.result ?? body;
+} catch (e) {
+  console.error(`could not read the contract: ${e.message}`);
+  console.error(`  POST ${url}  to=${to}`);
+  process.exit(1);
+}
+
+// read returns (bool live, bytes32 finding, bytes32 evidenceCommit, uint8 version,
+// uint8 level, uint64 issuedAt) as one word per field.
+const hex = String(result).replace(/^0x/, "");
+const word = (i) => hex.slice(i * 64, (i + 1) * 64);
+const asUint = (i) => BigInt("0x" + (word(i) || "0"));
+
+const live = asUint(0) === 1n;
+const finding = "0x" + word(1);
+const evidenceCommit = "0x" + word(2);
+const version = Number(asUint(3) & 0xffn);
+const level = Number(asUint(4) & 0xffn);
+const issuedAt = asUint(5);
 
 const LEVELS = { 1: "low", 2: "medium", 3: "high" };
 
 console.log("");
 console.log(`certificate for ${subject} on ${network}`);
-console.log(`  contract: ${contractId.toString()}`);
+console.log(`  contract: ${contractId}`);
+console.log(`  read via: ${MIRROR}`);
+console.log(`            (public, no key, no account)`);
 console.log("");
 
 if (!live) {
-  const everIssued = Number(issuedAt) !== 0;
+  const everIssued = issuedAt !== 0n;
   console.log("  NOT LIVE");
   console.log(
     everIssued
@@ -87,5 +140,4 @@ if (!live) {
 }
 
 console.log("");
-await client.close();
 process.exit(live ? 0 : 1);
