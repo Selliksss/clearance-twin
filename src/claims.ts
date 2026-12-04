@@ -79,14 +79,33 @@ const PROCESS_DOCS = new Set([
   "MAINTAINERS",
   "SUPPORT",
   "AUTHORS",
+  "AGENTS",
+  "CLAUDE",
 ]);
 
+/**
+ * Only the project's own statement about itself.
+ *
+ * A README says what this software does. A file under `docs/` usually describes a
+ * protocol, a specification or a how-to, and every sentence in it about behaviour
+ * is then read as a promise the code must keep. On x402 - a documentation-heavy
+ * repository whose docs describe a protocol the code merely implements - that
+ * produced twenty-five findings, of which nearly all were descriptions rather
+ * than claims. The probe reads the root documents and stops there.
+ */
 export function isProseFile(path: string): boolean {
   const base = path.slice(path.lastIndexOf("/") + 1);
   const stem = base.replace(/\.[a-z]+$/i, "").toUpperCase();
   if (PROCESS_DOCS.has(stem)) return false;
-  if (PROSE.has(extname(base).toLowerCase())) return true;
-  return false;
+  if (!PROSE.has(extname(base).toLowerCase())) return false;
+
+  // Depth of 1 means "at the root of the target", which is where a project says
+  // what it is. A README inside a package is still the package's own claim.
+  const parts = path.split("/").filter(Boolean);
+  const dirs = parts.slice(0, -1);
+  if (dirs.length <= 1) return true;
+  // A README nested anywhere is a component's own claim about that component.
+  return stem === "README";
 }
 
 /**
@@ -173,7 +192,10 @@ export async function readProse(root: string, maxFiles = 40): Promise<Array<{ pa
       const full = join(dir, entry.name);
       if (entry.isDirectory()) {
         await walk(full);
-      } else if (isProseFile(entry.name)) {
+      } else if (isProseFile(full)) {
+        // The full path, not the basename: the rule about which documents are the
+        // project's own claim is about where they sit, and passing only the name
+        // made every nested file look like a root document.
         try {
           out.push({ path: full, text: await readFile(full, "utf8") });
         } catch {
