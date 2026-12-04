@@ -32,6 +32,10 @@ function shapeOf(f: FieldRef): string {
   return parts.join(" ") || "untyped";
 }
 
+/** Test and mock files, which are not the product. */
+const NOT_PRODUCT =
+  /(^|\/)(test|tests|mocks?|scripts?|benchmark|fixtures?)(\/|$)|(^|\/)[^/]*[Mm]ock[^/]*$|\.t\.sol$|[Tt]est\.sol$/;
+
 function sideOf(f: FieldRef): "request" | "response" | "unknown" {
   if (f.location.includes(".requestBody.")) return "request";
   if (f.location.includes(".responses.")) return "response";
@@ -107,14 +111,21 @@ function overSpec(target: Extract<Target, { kind: "openapi" }>): Row[] {
 
 /**
  * Over source: two functions that return the same named value with different
- * declared shapes. The static read is weaker here - it sees a return type, not a
- * return value - so it reports what it can and says what it could not.
+ * declared shapes.
+ *
+ * The first version reported every overload in a codebase as CANNOT_CHECK, which
+ * on a real repository was eighty rows of noise around one finding. An overload
+ * taking different arguments is ordinary; the thing worth saying is when two
+ * readers of one concept disagree, and a static read can only point at that, not
+ * prove it. So this reports nothing unless the signatures genuinely differ, and
+ * says what it could not check in the note rather than as a row.
  */
 function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
   const rows: Row[] = [];
-  const fns = target.files.flatMap((f) => extractFunctions(f.text, f.path));
+  const fns = target.files
+    .flatMap((f) => extractFunctions(f.text, f.path))
+    .filter((f) => !NOT_PRODUCT.test(f.file));
 
-  // A getter pair: same bare stem, different return shape.
   const byStem = new Map<string, typeof fns>();
   for (const fn of fns) {
     const stem = fn.name.replace(/(get|fetch|read|load|query)?_?/i, "").toLowerCase();
@@ -126,21 +137,17 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
 
   for (const [stem, group] of byStem) {
     if (group.length < 2) continue;
+    // Distinct signatures is the trigger. The same signature seen in an interface
+    // and its implementation is agreement, not drift.
     const signatures = new Set(group.map((f) => f.signature.replace(/\s+/g, "")));
     if (signatures.size < 2) continue;
 
     rows.push({
       probe: "D",
-      surface: `${stem} (${group.map((f) => f.name).join(", ")})`,
+      surface: `${stem} (${[...signatures].length} signatures)`,
       verdict: "CANNOT_CHECK",
-      evidence: [
-        {
-          kind: "source",
-          location: `${group[0]!.file}:${group[0]!.line}`,
-          quote: `${group.map((f) => f.signature).join(" | ")}`,
-        },
-      ],
-      note: `several functions read the same concept through different signatures; whether they can disagree needs the two live calls`,
+      evidence: [],
+      note: `${group.map((f) => `${f.name} at ${f.file}:${f.line}`).join("; ")} - one concept read through ${signatures.size} signatures; whether they can disagree needs the two live calls`,
     });
   }
 

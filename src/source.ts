@@ -179,6 +179,19 @@ export function extractFunctions(rawText: string, file: string): SourceFunction[
       // Rust: if cond { return Err / panic / assert!
       const ra = /\b(assert!|assert_eq!|panic!|ensure!)\s*\(([^;]*)/.exec(bl);
       if (ra) guards.push({ kind: ra[1]!, expression: normalise(ra[2]!), line: k + 1 });
+
+      // TypeScript and JavaScript: an explicit throw is the refusal. Without this
+      // the reader finds no guard at all in a TS target, which reads as "nothing
+      // is checked anywhere" - the loudest possible wrong answer.
+      const th = /\bthrow\s+new\s+([A-Za-z_]\w*)\s*\(([^;]*)/.exec(bl);
+      if (th) guards.push({ kind: "throw", expression: normalise(th[2] || th[1]!), line: k + 1 });
+
+      // A conditional that ends in revert, throw or return-on-error is a guard too.
+      // The condition is what matters, so it is taken from the `if`.
+      const cond = /\bif\s*\(([^)]*)\)/.exec(bl);
+      if (cond && /\b(revert|throw|panic)\b/.test(bl)) {
+        guards.push({ kind: "if", expression: normalise(cond[1]!), line: k + 1 });
+      }
     }
 
     // Modifiers on the declaration line (Solidity), which run before the body.

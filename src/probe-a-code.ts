@@ -17,11 +17,45 @@ const MOVES_VALUE = /\b(transfer|send|pay|payout|withdraw|refund|release|settle|
 /** Words that mean a function only reads. */
 const READS_ONLY = /\b(get|view|preview|quote|estimate|simulate|check|is[A-Z]|has[A-Z]|balanceOf|allowance)\b/;
 
+/**
+ * Files that are not the product.
+ *
+ * A test or a mock carries a parameter name for the same reason the real function
+ * does, so grouping by parameter name alone makes every test the sibling of the
+ * code it exercises. On a first run against an unfamiliar repository that produced
+ * findings like `test_revertTransferFromNotAuthorized` differing from `mint`, which
+ * is noise of exactly the kind that makes a tool untrustworthy.
+ */
+const NOT_PRODUCT = /(^|\/)(test|tests|mocks?|scripts?|benchmark|fixtures?)(\/|$)|(^|\/)[^/]*[Mm]ock[^/]*$|\.t\.sol$|\.s\.sol$|[Tt]est\.sol$|[Tt]est\.rs$/;
+
+function isProductCode(file: string): boolean {
+  return !NOT_PRODUCT.test(file);
+}
+
 function movesValue(f: SourceFunction): boolean {
   if (READS_ONLY.test(f.name)) return false;
   if (MOVES_VALUE.test(f.name)) return true;
   // A function that writes a transfer-like call in its body also moves value.
   return /\b(transfer|transferFrom|safeTransfer|sendValue|call\{value)/.test(f.body);
+}
+
+/**
+ * Are these two plausibly the same operation written twice?
+ *
+ * Sharing a parameter name is necessary but nowhere near sufficient: `amount` is
+ * in half of every codebase. Two more conditions, both cheap and both earned on
+ * real repositories:
+ *
+ *   - they live in the same directory, so they are the same module's business;
+ *   - at least one of them moves value, which is the class being hunted. If
+ *     neither moves value there is no security claim to make, and that case is
+ *     reported as CANNOT_CHECK rather than silently dropped.
+ */
+function plausibleSiblings(a: SourceFunction, b: SourceFunction): boolean {
+  if (!isProductCode(a.file) || !isProductCode(b.file)) return false;
+  const dirOf = (p: string) => p.slice(0, p.lastIndexOf("/"));
+  if (dirOf(a.file) !== dirOf(b.file)) return false;
+  return movesValue(a) || movesValue(b);
 }
 
 /** Guards in `f` that test `param`. */
@@ -73,6 +107,10 @@ export function probeACode(fns: SourceFunction[]): Row[] {
         if (guardsOn(bare, param).length > 0) continue;
         // Skip the same declaration seen twice.
         if (bare.file === guarded.file && bare.line === guarded.line) continue;
+        // Skip pairs that share nothing but a common word. Without this the probe
+        // reports a test against the function it tests, and `amount` against
+        // `amount` in two unrelated modules.
+        if (!plausibleSiblings(guarded, bare)) continue;
 
         const key = `${param}|${guarded.file}:${guarded.line}|${bare.file}:${bare.line}`;
         if (reported.has(key)) continue;

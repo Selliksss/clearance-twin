@@ -10,6 +10,7 @@
  * the harness saying "not applicable", which is a different word from "clean".
  */
 import { readFile, readdir, stat } from "node:fs/promises";
+import { statSync } from "node:fs";
 import { join, extname, basename } from "node:path";
 import type { Surface } from "./types.ts";
 import { parseOpenApi } from "./surface.ts";
@@ -65,12 +66,26 @@ export type TargetKind = Target["kind"] | "unknown";
 /**
  * Classify without loading the whole thing, so the CLI can say what it thinks
  * this is before it spends time on it.
+ *
+ * A directory is the common case and it has no extension to read, so the file
+ * system is consulted before the name. The first version looked only at the
+ * extension and refused every repository it was pointed at, which the run against
+ * an unfamiliar target caught immediately.
  */
 export function classify(input: string): TargetKind {
   if (/^https?:\/\//.test(input)) return "openapi";
   const ext = extname(input).toLowerCase();
   if (ext === ".json" || ext === ".yaml" || ext === ".yml") return "openapi";
   if (SOURCE_EXT.has(ext)) return "source";
+
+  // No extension to go on: ask the file system. Done with a sync call because the
+  // caller wants a classification, not a promise, and the CLI is the only user.
+  try {
+    if (statSync(input).isDirectory()) return "source";
+  } catch {
+    // Does not exist: fall through to the honest refusal.
+  }
+
   return "unknown";
 }
 

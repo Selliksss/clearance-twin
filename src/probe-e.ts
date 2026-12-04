@@ -86,7 +86,12 @@ function isCallerSupplied(arg: string, params: string[]): boolean {
 
 function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
   const rows: Row[] = [];
-  const emits = target.files.flatMap((f) => collectEmits(f.text, f.path));
+  // A test contract emits the same events the real one does, for the same reason.
+  const NOT_PRODUCT =
+    /(^|\/)(test|tests|mocks?|scripts?|benchmark|fixtures?)(\/|$)|(^|\/)[^/]*[Mm]ock[^/]*$|\.t\.sol$|[Tt]est\.sol$/;
+  const emits = target.files
+    .filter((f) => !NOT_PRODUCT.test(f.path))
+    .flatMap((f) => collectEmits(f.text, f.path));
 
   for (const e of emits) {
     if (e.args.length === 0) continue;

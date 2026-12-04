@@ -19,10 +19,21 @@ import { probeE } from "../src/probe-e.ts";
 import { applyContract } from "../src/report.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const fixtures = join(here, "..", "fixtures");
+const root = join(here, "..");
 
-const solTarget = await loadTarget(join(fixtures, "registry.sol"));
-const specTarget = await loadTarget(join(fixtures, "divergent.json"));
+/**
+ * The examples live under `examples/`, which the probes treat as ordinary product
+ * code. The tests hand the source one a path that looks like a real target, so
+ * what is being tested is the reader and not the file-exclusion rule.
+ */
+async function loadSourceExample(dir: string, file: string) {
+  const text = await readFile(join(root, "examples", dir, file), "utf8");
+  const path = `src/${file}`;
+  return { kind: "source" as const, origin: `examples/${dir}`, files: [{ path, text }] };
+}
+
+const solTarget = await loadSourceExample("agent-registry", "AgentRegistry.sol");
+const specTarget = await loadTarget(join(root, "examples", "divergent-api", "openapi.json"));
 
 // ---------------------------------------------------------------- Probe B
 
@@ -32,7 +43,7 @@ test("B finds a value the caller declares about itself and no guard touches", ()
   assert.ok(human, "registerAgent(human) should be examined");
   assert.equal(human!.verdict, "FINDING");
   assert.ok(human!.evidence[0]!.kind === "source");
-  assert.match(human!.evidence[0]!.location, /registry\.sol:29/);
+  assert.match(human!.evidence[0]!.location, /AgentRegistry\.sol:29/);
 });
 
 test("B reports a declared-and-returned property as a finding, naming both sides", () => {
@@ -137,5 +148,40 @@ test("every row the runner produces survives the report contract", async () => {
 });
 
 test("an unknown target is refused with a plain message, not a half-run", async () => {
-  await assert.rejects(() => loadTarget(join(fixtures, "does-not-exist.xyz")), /could not tell what/);
+  await assert.rejects(() => loadTarget(join(root, "examples", "does-not-exist.xyz")), /could not tell what/);
+});
+
+// ------------------------------------------- The lesson from the real run
+
+test("a test or mock file is not treated as product code", () => {
+  // This is what the first run against an unfamiliar repository taught: a mock
+  // declares the same properties the real contract does, and reporting it as the
+  // shipped code is noise that costs the tool its credibility.
+  const mock = {
+    kind: "source" as const,
+    origin: "src/TestERC20.sol",
+    files: [
+      {
+        path: "test/mocks/MockERC20Permit.sol",
+        text: "contract MockERC20Permit { function permit(address owner, address spender) external { } }",
+      },
+    ],
+  };
+  assert.equal(probeB.run(mock).length, 0, "a mock must not be probed as product code");
+});
+
+test("a getter is not a self-declaration", () => {
+  // `balanceOf(owner)` read as a finding was the other lesson: reading a value
+  // about someone is not the same as letting them assert it.
+  const getter = {
+    kind: "source" as const,
+    origin: "src/Token.sol",
+    files: [
+      {
+        path: "src/Token.sol",
+        text: "contract Token { function balanceOf(address owner) external view returns (uint256) { } }",
+      },
+    ],
+  };
+  assert.equal(probeB.run(getter).length, 0, "a read-only function must not be a finding");
 });

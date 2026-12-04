@@ -71,6 +71,19 @@ function sideOf(f: FieldRef): "request" | "response" | "unknown" {
   return "unknown";
 }
 
+/**
+ * Files that are not the product.
+ *
+ * A mock declares the same properties the real contract does, so without this the
+ * first run against an unfamiliar repository reports `MockERC20Permit` and
+ * `MaliciousReentrantExact` as though they were the shipped code.
+ */
+const NOT_PRODUCT =
+  /(^|\/)(test|tests|mocks?|scripts?|benchmark|fixtures?)(\/|$)|(^|\/)[^/]*[Mm]ock[^/]*$|\.t\.sol$|[Tt]est\.sol$/;
+
+/** A function that only reads cannot be the one that trusts a declared value. */
+const READ_ONLY = /\b(get|view|preview|quote|estimate|simulate|balanceOf|allowance|is[A-Z]|has[A-Z])\b/;
+
 /** Is this field part of what identifies the caller? */
 function isSelfDescriptive(name: string): boolean {
   const n = name.toLowerCase();
@@ -142,6 +155,11 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
   const fns = target.files.flatMap((f) => extractFunctions(f.text, f.path));
 
   for (const fn of fns) {
+    if (NOT_PRODUCT.test(fn.file)) continue;
+    // A getter that takes `owner` and returns a balance is not a self-declaration.
+    // Without this the probe reports every ERC-20 read as a finding.
+    if (READ_ONLY.test(fn.name)) continue;
+
     for (const param of fn.params) {
       if (!isSelfDescriptive(param)) continue;
 
