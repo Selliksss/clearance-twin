@@ -28,11 +28,32 @@ function arg(name, fallback = null) {
 }
 
 const network = arg("network", "testnet") === "mainnet" ? "mainnet" : "testnet";
-const keyText = process.env.HEDERA_KEY;
-const accountText = process.env.HEDERA_ACCOUNT;
+/**
+ * Where the operator key lives, same order as deploy.mjs. Read into memory only.
+ */
+const WALLET_PATHS = [
+  join(process.env.HOME ?? "", ".config", "hedera-testnet", "wallet.json"),
+  join(process.env.HOME ?? "", ".config", "voicescape-run", "wallet.json"),
+];
+
+function readWallet(field) {
+  for (const path of WALLET_PATHS) {
+    try {
+      const value = JSON.parse(readFileSync(path, "utf8"))[field];
+      if (value) return String(value).trim();
+    } catch {
+      // try the next one
+    }
+  }
+  return undefined;
+}
+
+const keyText = process.env.HEDERA_KEY ?? readWallet("private_key");
+const accountText = process.env.HEDERA_ACCOUNT ?? readWallet("account_id");
 
 if (!keyText || !accountText) {
-  console.error("Both HEDERA_ACCOUNT and HEDERA_KEY must be set. The key is never written to a file.");
+  console.error("No operator key. Set HEDERA_ACCOUNT and HEDERA_KEY, or create one of:");
+  for (const p of WALLET_PATHS) console.error(`  ${p}`);
   process.exit(2);
 }
 

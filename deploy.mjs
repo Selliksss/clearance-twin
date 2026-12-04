@@ -32,37 +32,38 @@ const args = process.argv.slice(2);
 const networkArg = args.includes("--network") ? args[args.indexOf("--network") + 1] : "testnet";
 const network = networkArg === "mainnet" ? "mainnet" : "testnet";
 
-const keyText = process.env.HEDERA_KEY ?? readWalletKey();
-const accountText = process.env.HEDERA_ACCOUNT ?? readWalletAccount();
-
 /**
- * Read the operator key from the wallet file the earlier run already used.
+ * Where the operator key lives.
  *
- * The key is read into memory and never printed, echoed or written anywhere. It is
- * the same file `~/Projects/voicescape-run/auth.py` signs with, so there is one
- * place the key lives rather than two.
+ * Read into memory, never printed, echoed or written anywhere. The list is ordered:
+ * an explicit environment variable first, then the testnet wallet, then the wallet the
+ * earlier Voicescape run already used. One key on disk is better than two, and neither
+ * of them is ever the one in the shell history.
  */
-function readWalletKey() {
-  const path = join(process.env.HOME ?? "", ".config", "voicescape-run", "wallet.json");
-  try {
-    return JSON.parse(readFileSync(path, "utf8")).private_key.trim();
-  } catch {
-    return undefined;
+const WALLET_PATHS = [
+  join(process.env.HOME ?? "", ".config", "hedera-testnet", "wallet.json"),
+  join(process.env.HOME ?? "", ".config", "voicescape-run", "wallet.json"),
+];
+
+function readWallet(field) {
+  for (const path of WALLET_PATHS) {
+    try {
+      const value = JSON.parse(readFileSync(path, "utf8"))[field];
+      if (value) return String(value).trim();
+    } catch {
+      // try the next one
+    }
   }
+  return undefined;
 }
 
-function readWalletAccount() {
-  const path = join(process.env.HOME ?? "", ".config", "voicescape-run", "wallet.json");
-  try {
-    return JSON.parse(readFileSync(path, "utf8")).account_id.trim();
-  } catch {
-    return undefined;
-  }
-}
+const keyText = process.env.HEDERA_KEY ?? readWallet("private_key");
+const accountText = process.env.HEDERA_ACCOUNT ?? readWallet("account_id");
 
 if (!keyText || !accountText) {
-  console.error("No operator key. Either set HEDERA_ACCOUNT and HEDERA_KEY, or make sure");
-  console.error("~/.config/voicescape-run/wallet.json exists with account_id and private_key.");
+  console.error("No operator key. Either set HEDERA_ACCOUNT and HEDERA_KEY, or create one of:");
+  for (const p of WALLET_PATHS) console.error(`  ${p}`);
+  console.error("with account_id and private_key in it.");
   process.exit(2);
 }
 
