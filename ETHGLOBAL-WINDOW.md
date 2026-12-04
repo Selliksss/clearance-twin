@@ -61,13 +61,55 @@ file is here so that the difference is checkable rather than asserted.
 
 ## Part 2 - Built inside the window
 
-**Empty as of 30 November 2026.** This section is filled in during 3-6 December
-as the work happens, one line per commit, so the history itself carries the
-evidence.
+The window opened 3 December 2026 at 20:00 MSK. Everything below is dated inside it.
+Verify with:
+
+```
+git log --date=iso --pretty='%h %ad %s' --since="2026-12-03T17:00:00+00:00" --reverse
+```
 
 | Commit | Date | What it is |
 |---|---|---|
-| _(nothing yet - the window has not opened)_ | | |
+| `db86af1` | 2026-12-04 | Probes: repository skeleton for the window build |
+| `d02da5e` | 2026-12-04 | Probes: the vocabulary |
+| `74a972a` | 2026-12-04 | Probes: read an OpenAPI document into fields with locators |
+| `63bb745` | 2026-12-04 | Probes: Probe A over a spec |
+| `542c859` | 2026-12-04 | Probes: read source code into functions and their guards |
+| `9a14c3d` | 2026-12-04 | Probes: Probe A over source, the version that finds the class |
+| `5db8773` | 2026-12-04 | Probes: the report contract, enforced rather than trusted |
+| `9767d66` | 2026-12-04 | Probes: fixtures and eleven tests |
+| `c00fbdc` | 2026-12-04 | Attribution: record the window work separately from what came before |
+| `305a1da` | 2026-12-04 | Harness: decide what the target is before probing it |
+| `cf878b4` | 2026-12-04 | Harness: a probe declares what it needs and what it asks |
+| `ae315c0` | 2026-12-04 | Probe B: is the property checked, or merely declared? |
+| `0bfc59d` | 2026-12-04 | Probe D: two surfaces, one fact |
+| `a15d989` | 2026-12-04 | Probe E: records the caller can author |
+| `647beb7` | 2026-12-04 | Harness: the runner, and the CLI on top of it |
+| `a754440` | 2026-12-04 | Fixtures: the shapes from the real findings, including the safe ones |
+| `78a4ad3` | 2026-12-04 | Tests: twenty-four, including the negatives |
+| `e6313e0` | 2026-12-04 | Probes: noise is not a finding, and the real run taught it |
+| `4428758` | 2026-12-04 | Probe C: the rule a project publishes, against the code it ships |
+| `2d31461` | 2026-12-04 | Probe C: read only the documents where a project states what it is |
+| `5ad868b` | 2026-12-04 | Probe F: the check that cannot fire |
+| `f79e938` | 2026-12-04 | Probes G, H and I: order, scale, and what the caller signed |
+| `33870c2` | 2026-12-04 | Probe G: a write is a write from either side |
+| `d43227f` | 2026-12-04 | Stop calling a lead a finding: B, C and G were the noise |
+
+Twenty-four commits, none of them a single large one, each a step that stands on its
+own. The last one is the one worth reading: the first real run against three
+repositories produced a hundred and seven findings, and most of them were claims a
+static read cannot support. That is the failure this harness exists to catch in other
+people's code, so the probes were changed to report a lead as a lead.
+
+What the window work is, in one sentence: a set of probes that ask nine questions of
+a target's own code and surfaces, and a report contract that refuses to print a row
+that is not backed by the evidence it names.
+
+### Still to land before the window closes
+
+- The demo video, recorded inside the window, showing only window work.
+- Part 2 of this file updated as the remaining commits land, not afterwards.
+
 
 ## How the window work is kept legible
 
