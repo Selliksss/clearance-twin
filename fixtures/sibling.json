@@ -1,0 +1,83 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Sibling fixture", "version": "1.0.0" },
+  "paths": {
+    "/release": {
+      "post": {
+        "operationId": "release",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["payer", "amount"],
+                "properties": {
+                  "payer": {
+                    "type": "string",
+                    "pattern": "^0x[a-fA-F0-9]{40}$",
+                    "description": "must match the address that funded the escrow"
+                  },
+                  "amount": { "type": "string", "pattern": "^[0-9]+$" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "released" } }
+      }
+    },
+    "/refund": {
+      "post": {
+        "operationId": "refund",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["payer", "amount"],
+                "properties": {
+                  "payer": {
+                    "type": "string",
+                    "description": "the address that funded the escrow"
+                  },
+                  "amount": { "type": "string", "pattern": "^[0-9]+$" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "refunded" } }
+      }
+    },
+    "/quote": {
+      "get": {
+        "operationId": "quote",
+        "parameters": [
+          { "name": "asset", "in": "query", "schema": { "type": "string", "enum": ["usdc", "usdt"] } }
+        ],
+        "responses": { "200": { "description": "a quote" } }
+      },
+      "post": {
+        "operationId": "quoteAccept",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "asset": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "accepted" } }
+      }
+    },
+    "/unrelated": {
+      "get": {
+        "operationId": "unrelated",
+        "parameters": [{ "name": "limit", "in": "query", "schema": { "type": "integer", "maximum": 100 } }],
+        "responses": { "200": { "description": "ok" } }
+      }
+    }
+  }
+}
