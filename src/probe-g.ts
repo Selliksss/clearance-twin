@@ -65,9 +65,11 @@ function firstExternalCall(fn: SourceFunction): { line: number; text: string } |
  * The assignment of a value the guard is meant to constrain.
  *
  * `mode: "before"` finds one written above the guard, which is the defect: by the
- * time the check runs the caller's value is already committed. The first version
- * searched below the guard and reported every ordinary `revert` that precedes an
- * assignment, which is the normal way to write a function.
+ * time the check runs the caller's value is already committed.
+ *
+ * The parameter may be on either side. `x = amount;` and `amount = x;` are both
+ * writes of the value the guard constrains, and the first version only matched the
+ * left-hand form, so a state mapping assigned FROM the parameter was invisible.
  */
 function assignmentOf(
   fn: SourceFunction,
@@ -75,10 +77,11 @@ function assignmentOf(
   param: string,
   mode: "before" | "after",
 ): { line: number; text: string } | null {
-  const re = new RegExp(`\\b${param.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b\\s*(\\+=|-=|\\*=|/=|=)`);
+  const p = param.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const writesParam = new RegExp(`\\b${p}\\b\\s*(\\+=|-=|\\*=|/=|=)|=\\s*[^=]*\\b${p}\\b`);
   for (const w of stateWrites(fn)) {
     const isWanted = mode === "before" ? w.line < guardLine : w.line > guardLine;
-    if (isWanted && re.test(w.text)) return w;
+    if (isWanted && writesParam.test(w.text)) return w;
   }
   return null;
 }
