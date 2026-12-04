@@ -62,3 +62,33 @@ decision, not a disclaimer.
 | Claude Code | used on earlier, unrelated work; not used for this repository |
 
 Prompts used to drive the build are committed under `prompts/`.
+
+---
+
+## The window build (3-6 December)
+
+The Continuity rules require the work done inside the window to be documented
+separately from what came before. This section is that record, and it is kept current
+as the window runs.
+
+**Pre-existing, brought in and not claimed as window work:** the design documents
+(`SPEC.md`, `PLAN.md`, `DESIGN-WINDOW-BUILD.md`, `ETHGLOBAL-WINDOW.md`,
+`VIDEO-SCRIPT.md`), the `prompts/` directory, the Concordium gate under `concordium/`,
+and this file. All carry dates before 3 December 2026.
+
+**Built inside the window:** `src/` (the probe engine), `tests/`, `fixtures/`, and the
+package manifest. These files did not exist before the window opened.
+
+**How the AI was directed during the window:** every change was specified first, in
+the author's own words, and the agent was held to a test that fails before the change
+and passes after. Three defects introduced during the window were caught this way and
+fixed: a grouping key that used the function name instead of the shared parameter, a
+guard counter that counted commented-out guards, and a value-moving check that ran on
+the wrong side of the comparison. Each is a case of the agent producing something
+plausible that did not hold, which is the exact failure this project exists to detect.
+
+**The author's contribution during the window:** the decision to read source code
+rather than specifications, after the gate run showed specifications carry shapes and
+not rules; the rule that an unguarded read-only function is not a finding; and the
+standard that a verdict without evidence is not printed at all.
+
