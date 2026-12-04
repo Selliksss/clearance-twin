@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "node --test tests/",
+    "test": "node --experimental-strip-types --test \"tests/*.test.ts\"",
     "probe-a": "node --experimental-strip-types src/cli.ts"
   },
   "devDependencies": {
