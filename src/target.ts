@@ -1,0 +1,163 @@
+/**
+ * What the harness is pointed at.
+ *
+ * The spec says the input is "an address plus an ABI, or a description of the
+ * target's API, or a link to a repository" (SPEC-probes, "Обвязка"). This module
+ * turns any of those into one shape the probes can read, and — more importantly —
+ * decides which probes are applicable and says plainly which are not.
+ *
+ * A probe that cannot run against a target is not a failure of the target. It is
+ * the harness saying "not applicable", which is a different word from "clean".
+ */
+import { readFile, readdir, stat } from "node:fs/promises";
+import { join, extname, basename } from "node:path";
+import type { Surface } from "./types.ts";
+import { parseOpenApi } from "./surface.ts";
+
+/** A source file as read from disk. The static probes take these, not parsed ASTs. */
+export interface SourceFile {
+  path: string;
+  text: string;
+}
+
+/** The languages the static probes can read today. */
+export const SOURCE_EXT = new Set([
+  ".sol",
+  ".rs",
+  ".ts",
+  ".js",
+  ".mjs",
+  ".move",
+  ".cairo",
+  ".vy",
+]);
+
+/** Directories never worth walking into. */
+const SKIP_DIRS = new Set([
+  "node_modules",
+  "target",
+  "dist",
+  "build",
+  "vendor",
+  "out",
+  "cache",
+  "lib",
+  "__pycache__",
+]);
+
+export interface OpenApiTarget {
+  kind: "openapi";
+  origin: string;
+  surface: Surface;
+}
+
+export interface SourceTarget {
+  kind: "source";
+  origin: string;
+  files: SourceFile[];
+}
+
+export type Target = OpenApiTarget | SourceTarget;
+
+/** How the harness classified the thing it was given. */
+export type TargetKind = Target["kind"] | "unknown";
+
+/**
+ * Classify without loading the whole thing, so the CLI can say what it thinks
+ * this is before it spends time on it.
+ */
+export function classify(input: string): TargetKind {
+  if (/^https?:\/\//.test(input)) return "openapi";
+  const ext = extname(input).toLowerCase();
+  if (ext === ".json" || ext === ".yaml" || ext === ".yml") return "openapi";
+  if (SOURCE_EXT.has(ext)) return "source";
+  return "unknown";
+}
+
+/** Walk a directory collecting source files, skipping the trees that are never the target. */
+async function collectSource(root: string): Promise<SourceFile[]> {
+  const out: SourceFile[] = [];
+
+  async function walk(dir: string) {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith(".") || SKIP_DIRS.has(entry.name)) continue;
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(full);
+      } else if (SOURCE_EXT.has(extname(entry.name))) {
+        try {
+          out.push({ path: full, text: await readFile(full, "utf8") });
+        } catch {
+          // Unreadable file: skip it rather than fail the whole run.
+        }
+      }
+    }
+  }
+
+  const st = await stat(root);
+  if (st.isFile()) {
+    return [{ path: root, text: await readFile(root, "utf8") }];
+  }
+  await walk(root);
+  return out;
+}
+
+/**
+ * Load a target. Throws with a plain message when the input is neither a spec the
+ * parser accepts nor a source tree, because "I could not tell what this is" is a
+ * better answer than a half-run.
+ */
+export async function loadTarget(input: string): Promise<Target> {
+  const kind = classify(input);
+
+  if (kind === "openapi") {
+    let text: string;
+    if (/^https?:\/\//.test(input)) {
+      const res = await fetch(input, { headers: { accept: "application/json" } });
+      if (!res.ok) throw new Error(`fetch ${input} -> ${res.status}`);
+      text = await res.text();
+    } else {
+      text = await readFile(input, "utf8");
+    }
+
+    let doc: unknown;
+    try {
+      doc = JSON.parse(text);
+    } catch (e) {
+      throw new Error(
+        `${input} is not JSON (${e instanceof Error ? e.message : e}). YAML is not read yet: convert it first.`,
+      );
+    }
+    const surface = parseOpenApi(doc, input);
+    return { kind: "openapi", origin: input, surface };
+  }
+
+  if (kind === "source") {
+    const files = await collectSource(input);
+    if (files.length === 0) {
+      throw new Error(`${input} classified as source but no readable source files were found`);
+    }
+    return { kind: "source", origin: input, files };
+  }
+
+  // Last resort: try it as a spec, since a path with no extension is often one.
+  const text = await readFile(input, "utf8").catch(() => "");
+  if (text) {
+    try {
+      const surface = parseOpenApi(JSON.parse(text), input);
+      return { kind: "openapi", origin: input, surface };
+    } catch {
+      // fall through
+    }
+  }
+
+  throw new Error(
+    `could not tell what ${basename(input)} is. Expected an OpenAPI document (.json/.yaml) or a source tree of ${[...SOURCE_EXT].join("/")}`,
+  );
+}
