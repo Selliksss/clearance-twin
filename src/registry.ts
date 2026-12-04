@@ -21,8 +21,14 @@ export interface Probe {
    * means the probe would have nothing to look at, and the report says so.
    */
   applies(target: Target): boolean;
-  /** Run it. Every row carries its evidence, or the contract drops it. */
-  run(target: Target): Row[];
+  /**
+   * Run it. Every row carries its evidence, or the contract drops it.
+   *
+   * May be async: Probe C reads the project's prose, which means the file system.
+   * The runner awaits whatever comes back, so a probe that is cheap stays cheap
+   * and one that is not is not forced to pretend.
+   */
+  run(target: Target): Row[] | Promise<Row[]>;
 }
 
 /** The probes, in the order they appear in the report. */

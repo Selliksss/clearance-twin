@@ -14,6 +14,7 @@ import { PROBES, applicable, notApplicable, register, type Probe } from "./regis
 import { probeA } from "./probe-a.ts";
 import { probeACodeFromFiles } from "./probe-a-code.ts";
 import { probeB } from "./probe-b.ts";
+import { probeC } from "./probe-c.ts";
 import { probeD } from "./probe-d.ts";
 import { probeE } from "./probe-e.ts";
 
@@ -37,7 +38,7 @@ const probeAOverSource: Probe = {
 };
 
 // Registration order is report order.
-for (const p of [probeAOverSpec, probeAOverSource, probeB, probeD, probeE]) register(p);
+for (const p of [probeAOverSpec, probeAOverSource, probeB, probeC, probeD, probeE]) register(p);
 
 export interface RunResult {
   origin: string;
@@ -50,24 +51,17 @@ export interface RunResult {
 /** Run every applicable probe against one target. */
 export async function runTarget(input: string): Promise<RunResult> {
   const target = await loadTarget(input);
-
-  const rows: Row[] = [];
-  for (const probe of applicable(target)) {
-    rows.push(...probe.run(target));
-  }
-
-  return {
-    origin: target.origin,
-    kind: target.kind,
-    rows,
-    skipped: notApplicable(target).map((p) => ({ id: p.id, question: p.question })),
-  };
+  return runLoaded(target);
 }
 
 /** Run against an already-loaded target, for tests. */
-export function runLoaded(target: Target): RunResult {
+export async function runLoaded(target: Target): Promise<RunResult> {
   const rows: Row[] = [];
-  for (const probe of applicable(target)) rows.push(...probe.run(target));
+  for (const probe of applicable(target)) {
+    // Probes may be sync or async; a sync one returns its array directly and
+    // awaiting it is a no-op.
+    rows.push(...(await probe.run(target)));
+  }
   return {
     origin: target.origin,
     kind: target.kind,
