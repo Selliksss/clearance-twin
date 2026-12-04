@@ -19,6 +19,8 @@ contract AgentRegistry {
     }
 
     mapping(address => Agent) public agents;
+    mapping(address => uint256) public limits;
+    uint256 public constant MAX_LIMIT = 100_000 ether;
     uint256 public fees;
 
     event AgentRegistered(address indexed agent, bool human, string metadataURI);
@@ -83,5 +85,35 @@ contract AgentRegistry {
             require(amount > 0, "nothing to settle");
             return false;
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // The shapes Probes G, H and I look for.
+
+    /// An external call before the state it depends on has been settled.
+    function claimReward(address token, uint256 amount) external {
+        (bool ok, ) = token.call(abi.encodeWithSignature("transfer(address,uint256)", msg.sender, amount));
+        require(ok, "transfer failed");
+        agents[msg.sender].spent += amount;
+    }
+
+    /// A guard written after the value it constrains is already committed.
+    function raiseLimit(uint256 newLimit) external {
+        limits[msg.sender] = newLimit;
+        require(newLimit <= MAX_LIMIT, "limit above the ceiling");
+    }
+
+    /// A scale written into the source, which is correct for exactly one token.
+    function toBaseUnits(uint256 amount) external pure returns (uint256) {
+        return amount * 1e18;
+    }
+
+    /// A signature recovered with nothing binding it to one chain, once, or a
+    /// deadline.
+    function redeem(address to, uint256 amount, bytes calldata signature) external {
+        bytes32 digest = keccak256(abi.encode(to, amount));
+        address signer = ECDSA.recover(digest, signature);
+        require(signer == agents[to].wallet, "bad signature");
+        agents[to].spent += amount;
     }
 }

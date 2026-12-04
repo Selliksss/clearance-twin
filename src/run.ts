@@ -18,6 +18,9 @@ import { probeC } from "./probe-c.ts";
 import { probeD } from "./probe-d.ts";
 import { probeE } from "./probe-e.ts";
 import { probeF } from "./probe-f.ts";
+import { probeG } from "./probe-g.ts";
+import { probeH } from "./probe-h.ts";
+import { probeI } from "./probe-i.ts";
 
 /**
  * The two existing probes predate the registry: they are plain functions. They are
@@ -39,7 +42,7 @@ const probeAOverSource: Probe = {
 };
 
 // Registration order is report order.
-for (const p of [probeAOverSpec, probeAOverSource, probeB, probeC, probeD, probeE, probeF]) register(p);
+for (const p of [probeAOverSpec, probeAOverSource, probeB, probeC, probeD, probeE, probeF, probeG, probeH, probeI]) register(p);
 
 export interface RunResult {
   origin: string;

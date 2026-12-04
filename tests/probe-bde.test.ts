@@ -18,6 +18,9 @@ import { probeC } from "../src/probe-c.ts";
 import { probeD } from "../src/probe-d.ts";
 import { probeE } from "../src/probe-e.ts";
 import { probeF } from "../src/probe-f.ts";
+import { probeG } from "../src/probe-g.ts";
+import { probeH } from "../src/probe-h.ts";
+import { probeI } from "../src/probe-i.ts";
 import { extractClaims } from "../src/claims.ts";
 import { applyContract } from "../src/report.ts";
 
@@ -46,7 +49,12 @@ test("B finds a value the caller declares about itself and no guard touches", as
   assert.ok(human, "registerAgent(human) should be examined");
   assert.equal(human!.verdict, "FINDING");
   assert.ok(human!.evidence[0]!.kind === "source");
-  assert.match(human!.evidence[0]!.location, /AgentRegistry\.sol:29/);
+  // The file, not a fixed line: the example grows, and a test pinned to a line
+  // number fails for a reason that has nothing to do with what it checks.
+  const ev = human!.evidence[0]!;
+  assert.ok(ev.kind === "source");
+  assert.match(ev.location, /AgentRegistry\.sol:\d+/);
+  assert.match(ev.quote, /registerAgent/);
 });
 
 test("B reports a declared-and-returned property as a finding, naming both sides", async () => {
@@ -242,6 +250,72 @@ test("F does not mistake a mention of transfer for a transfer", async () => {
   };
   const rows = await probeF.run(parser);
   assert.equal(rows.length, 0, "a field named transfer is not a transfer");
+});
+
+// ---------------------------------------------------------------- Probes G, H, I
+
+test("G finds an external call made before the state it depends on", async () => {
+  const rows = await probeG.run(solTarget);
+  const claim = rows.find((r) => r.surface.startsWith("claimReward"));
+  assert.ok(claim, `expected a row about claimReward, got: ${rows.map((r) => r.surface).join(" | ")}`);
+  assert.equal(claim!.verdict, "FINDING");
+  assert.ok(claim!.evidence.length >= 2, "both the call and the write are cited");
+});
+
+test("G finds a guard written after the value it constrains is committed", async () => {
+  const rows = await probeG.run(solTarget);
+  const limit = rows.find((r) => r.surface.startsWith("raiseLimit"));
+  assert.ok(limit, "raiseLimit writes before it checks");
+  assert.equal(limit!.verdict, "FINDING");
+});
+
+test("G does not report an ordinary guard that precedes its assignment", async () => {
+  // The first version searched the wrong way and reported every revert that
+  // happens before a write, which is how functions are normally written.
+  const normal: Target = {
+    kind: "source",
+    origin: "src/Ok.sol",
+    files: [
+      {
+        path: "src/Ok.sol",
+        text: [
+          "contract Ok {",
+          "  mapping(address => uint256) balance;",
+          "  function take(uint256 amount) external {",
+          "    require(amount <= balance[msg.sender], \"too much\");",
+          "    balance[msg.sender] -= amount;",
+          "  }",
+          "}",
+        ].join("\n"),
+      },
+    ],
+  };
+  assert.equal((await probeG.run(normal)).length, 0, "check before write is correct order");
+});
+
+test("H finds a scale written into the source", async () => {
+  const rows = await probeH.run(solTarget);
+  const scale = rows.find((r) => r.surface.startsWith("toBaseUnits"));
+  assert.ok(scale, `expected a row about toBaseUnits, got: ${rows.map((r) => r.surface).join(" | ")}`);
+  assert.equal(scale!.verdict, "FINDING");
+  assert.match(scale!.evidence[0]!.kind === "source" ? scale!.evidence[0]!.quote : "", /1e18/);
+});
+
+test("I finds a signature with nothing binding it to one chain or one use", async () => {
+  const rows = await probeI.run(solTarget);
+  const chain = rows.find((r) => r.surface === "signature without a chain");
+  const nonce = rows.find((r) => r.surface === "signature without a nonce");
+  assert.ok(chain, `expected a chain row, got: ${rows.map((r) => r.surface).join(" | ")}`);
+  assert.ok(nonce, "expected a nonce row");
+  assert.equal(chain!.verdict, "FINDING");
+  assert.equal(nonce!.verdict, "FINDING");
+});
+
+test("I says it cannot check a digest rather than claiming the forms agree", async () => {
+  const rows = await probeI.run(solTarget);
+  const digest = rows.find((r) => r.surface.includes("hashes a structure"));
+  assert.ok(digest, "the digest builder is reported");
+  assert.equal(digest!.verdict, "CANNOT_CHECK");
 });
 
 // ---------------------------------------------------------------- The runner
