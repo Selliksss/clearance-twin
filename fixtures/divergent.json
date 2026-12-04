@@ -1,0 +1,98 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Fixture: one fact, two shapes", "version": "1.0.0" },
+  "paths": {
+    "/tips/verify": {
+      "post": {
+        "operationId": "verifyTip",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "txHash": { "type": "string", "pattern": "^0x[a-fA-F0-9]{64}$" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "one sender for this transaction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sender": { "type": "string", "format": "evm-address" },
+                    "recipient": { "type": "string", "format": "evm-address" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pages/earnings": {
+      "get": {
+        "operationId": "blockpageEarnings",
+        "parameters": [
+          { "name": "pageId", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "the same fact, reported differently",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sender": { "type": "string", "format": "hedera-account-id" },
+                    "recipient": { "type": "string", "format": "hedera-account-id" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pages": {
+      "post": {
+        "operationId": "registerPage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["label"],
+                "properties": {
+                  "label": { "type": "string", "enum": ["human", "agent"] },
+                  "displayName": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the caller's own declaration, handed back",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "label": { "type": "string", "enum": ["human", "agent"] },
+                    "disclosureRequired": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
