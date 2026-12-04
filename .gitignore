@@ -1,10 +1,10 @@
-
-# never commit keys or exported account files
-*.export
+node_modules/
+dist/
+*.log
+.env
+.env.*
+keys/
+concordium/clearance-gate/target/
+concordium/clearance-gate/concordium-out/
 *.pem
 *.key
-keys/
-.env
-target/
-concordium-out/
-*.wasm.v1
