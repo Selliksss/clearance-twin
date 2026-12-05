@@ -1,0 +1,8 @@
+target: /tmp/biq.json
+
+probe  surface                                                       verdict        evidence
+-----  ------------------------------------------------------------  -------------  ----------------------------------------
+A      GET /api/x402/v1/free/dashboards/{slug}, GET /api/x402/v1/da  CANNOT_CHECK   
+                                                                                    "slug" appears in 3 operations and none of them states a constraint, so there is nothing to compare
+
+0 finding(s), 0 ok, 1 cannot check, 0 dropped by the contract

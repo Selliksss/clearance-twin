@@ -1,0 +1,19 @@
+✔ the reader finds functions, parameters and guards (1.552916ms)
+✔ a guard on one sibling and not the other is a FINDING that names the sibling (6.121916ms)
+✔ a missing guard on a read-only function is not reported as a finding (0.1655ms)
+✔ a commented-out guard is not counted as a guard (0.126666ms)
+✔ two functions with no shared parameter are not siblings (0.067541ms)
+✔ the parser finds every field, with a locator (0.788584ms)
+✔ a constraint on one sibling and not the other is a FINDING that names the sibling (5.392917ms)
+✔ the same constraint on both siblings is not a finding (0.482333ms)
+✔ a field with no sibling is not compared (0.076875ms)
+✔ a field whose siblings state nothing is CANNOT CHECK, not a pass (0.083084ms)
+✔ the contract refuses to print a verdict without evidence (0.048416ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 79.756375

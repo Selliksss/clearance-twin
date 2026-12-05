@@ -1,0 +1,22 @@
+target: fixtures/escrow.sol
+
+probe  surface                         verdict        evidence
+-----  ------------------------------  -------------  ----------------------------------------
+A      refund(id,payer) (id)           FINDING        fixtures/escrow.sol:14  (release(id,payer) - require(amountOf[id] > 0, "nothing to release")))
+                                                      fixtures/escrow.sol:25  (refund(id,payer) - no guard on id)
+                                                      differs from: release(id,payer) at fixtures/escrow.sol:14
+                                                      id is guarded in release (require) and unguarded in refund, and one of the two moves value
+A      preview(id,payer) (id)          CANNOT_CHECK   
+                                                      preview(id,payer) does not guard id where release(id,payer) does, but neither side moves value, so the impact is not established
+A      balanceOf(id,payer) (id)        CANNOT_CHECK   
+                                                      balanceOf(id,payer) does not guard id where release(id,payer) does, but neither side moves value, so the impact is not established
+A      refund(id,payer) (payer)        FINDING        fixtures/escrow.sol:14  (release(id,payer) - require(msg.sender == payer, "not the payer")))
+                                                      fixtures/escrow.sol:25  (refund(id,payer) - no guard on payer)
+                                                      differs from: release(id,payer) at fixtures/escrow.sol:14
+                                                      payer is guarded in release (require) and unguarded in refund, and one of the two moves value
+A      preview(id,payer) (payer)       CANNOT_CHECK   
+                                                      preview(id,payer) does not guard payer where release(id,payer) does, but neither side moves value, so the impact is not established
+A      balanceOf(id,payer) (payer)     CANNOT_CHECK   
+                                                      balanceOf(id,payer) does not guard payer where release(id,payer) does, but neither side moves value, so the impact is not established
+
+2 finding(s), 0 ok, 4 cannot check, 0 dropped by the contract

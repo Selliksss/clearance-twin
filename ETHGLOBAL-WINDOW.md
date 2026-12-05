@@ -94,8 +94,17 @@ git log --date=iso --pretty='%h %ad %s' --since="2026-12-03T17:00:00+00:00" --re
 | `f79e938` | 2026-12-04 | Probes G, H and I: order, scale, and what the caller signed |
 | `33870c2` | 2026-12-04 | Probe G: a write is a write from either side |
 | `d43227f` | 2026-12-04 | Stop calling a lead a finding: B, C and G were the noise |
+| `5eaa75f` | 2026-12-04 | Window: fill in what was built inside it, one line per commit |
+| `8e74f08` | 2026-12-04 | Certificates on Hedera: the badge reads state, not an image |
+| `aa7202b` | 2026-12-04 | Key handling: one place on disk, never in the shell history |
+| `115c11a` | 2026-12-04 | Testnet: the whole cycle runs, and the badge needs no key |
+| `f661232` | 2026-12-04 | Deployment: publish the testnet address so the contract is checkable |
 
-Twenty-four commits, none of them a single large one, each a step that stands on its
+The last four are the Hedera half, written in a separate working repository during the
+window and brought in under `hedera/` with their commits intact, so the dates above are
+the dates they were written and not the date they were merged.
+
+Twenty-nine commits, none of them a single large one, each a step that stands on its
 own. The last one is the one worth reading: the first real run against three
 repositories produced a hundred and seven findings, and most of them were claims a
 static read cannot support. That is the failure this harness exists to catch in other

@@ -1,0 +1,116 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=block" rel="stylesheet">
+<style>
+:root{--bg:#000926;--ice:#D6E6F3;--muted:#A6C5D7;--surface:#0c2050;--well:#061536;--line:#16306a;--acc:#0F52BA;--acct:#7fb0f5;--loss:#ff3d55;--haz:#ffc400;--ok:#2ee59d}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:"General Sans",system-ui,sans-serif;color:var(--ice);-webkit-font-smoothing:antialiased}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+#stage{position:absolute;inset:0;background:var(--bg);overflow:hidden}
+#grid{position:absolute;inset:0;opacity:.5;background-image:linear-gradient(rgba(22,48,106,.55) 1px,transparent 1px),linear-gradient(90deg,rgba(22,48,106,.55) 1px,transparent 1px);background-size:120px 120px}
+#glow{position:absolute;inset:0;background:radial-gradient(ellipse 1100px 700px at 50% 8%,rgba(15,82,186,.34) 0%,rgba(0,9,38,0) 68%)}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 58%,rgba(0,0,0,.55) 100%)}
+.scene{position:absolute;inset:0}
+.panel{position:absolute;top:150px;height:660px;width:820px;background:rgba(6,21,54,.86);border:2px solid var(--line);border-radius:26px;padding:36px 44px;overflow:hidden;backdrop-filter:blur(7px)}
+.pl{left:90px}.pr{right:90px}
+.hd{font-size:23px;font-weight:600;letter-spacing:.15em;color:var(--muted);margin-bottom:24px}
+.hd b{color:var(--ice);font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;padding:17px 26px;margin-bottom:13px;background:var(--well);border:2px solid var(--line);border-radius:15px;font-size:28px;font-weight:600}
+.row .a{font-family:"JetBrains Mono";font-weight:700;font-size:33px}
+.row .s{font-size:19px;color:var(--muted);font-family:"JetBrains Mono";font-weight:400}
+.plus{color:var(--ok)}.minus{color:var(--loss)}.warn{color:var(--haz)}
+.code{background:var(--well);border:2px solid var(--line);border-radius:16px;padding:22px 26px;font-family:"JetBrains Mono";font-size:24px;line-height:1.5;margin-bottom:16px;white-space:pre-wrap;word-break:break-word}
+.code.sm{font-size:21px;line-height:1.45}
+.fn{color:var(--acct);font-weight:600}
+.guard{color:var(--ok);font-weight:700}
+.noguard{color:var(--loss);font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:12px;background:rgba(46,229,157,.12);border:2px solid var(--ok);color:var(--ok);border-radius:999px;padding:9px 24px;font-size:26px;font-weight:600}
+.chip.bad{background:rgba(255,61,85,.12);border-color:var(--loss);color:var(--loss)}
+.chip.warnc{background:rgba(255,196,0,.12);border-color:var(--haz);color:var(--haz)}
+.title{position:absolute;left:0;right:0;top:824px;text-align:center;font-size:54px;font-weight:700;letter-spacing:-.025em;line-height:1.14;padding:0 130px}
+.title .q{color:var(--loss)}.title .g{color:var(--ok)}.title .h{color:var(--haz)}
+.fine{position:absolute;left:90px;right:90px;bottom:34px;text-align:center;font-size:21px;color:var(--muted);font-weight:500;line-height:1.4}
+.step{position:absolute;left:0;right:0;top:56px;text-align:center;font-size:22px;font-weight:600;letter-spacing:.2em;color:var(--acct)}
+.brand{position:absolute;left:90px;top:52px;display:flex;align-items:center;gap:16px;font-size:22px;font-weight:600;letter-spacing:.16em;color:var(--muted)}
+.disc{width:26px;height:26px;border-radius:50%;background:conic-gradient(var(--bg) 0 25%,var(--acc) 0 50%,var(--bg) 0 75%,var(--acc) 0);border:3px solid var(--ice)}
+.cmd{position:absolute;left:90px;right:90px;top:112px;text-align:center;font-family:"JetBrains Mono";font-size:23px;color:var(--acct)}
+</style></head><body>
+<div id="stage">
+  <div id="grid"></div>
+  <div id="glow"></div>
+
+  <!-- SCENE 1 : the finding -->
+  <div class="scene" id="s1">
+    <div class="brand"><span class="disc"></span> CLEARANCE · PROBES</div>
+    <div class="cmd">$ probes fixtures/escrow.sol</div>
+    <div class="panel pl">
+      <div class="hd"><b>RELEASE - THE PATH WHERE MONEY MOVES</b></div>
+      <div class="code sm">function <span class="fn">release</span>(uint256 id, address payer) {</div>
+      <div class="code sm">  <span class="guard">require(msg.sender == payer, "not the payer")</span>;</div>
+      <div class="code sm">  <span class="guard">require(amountOf[id] &gt; 0, "nothing to release")</span>;</div>
+      <div class="code sm">  payable(payerOf[id]).transfer(amountOf[id]); }</div>
+      <div style="margin-top:10px"><span class="chip">guarded on payer</span></div>
+    </div>
+    <div class="panel pr">
+      <div class="hd"><b>REFUND - THE PATH WHERE IT MOVES TOO</b></div>
+      <div class="code sm">function <span class="fn">refund</span>(uint256 id, address payer) {</div>
+      <div class="code sm">  <span class="noguard">// no guard on payer</span></div>
+      <div class="code sm">  payable(payer).transfer(amountOf[id]); }</div>
+      <div class="code sm" style="border-color:rgba(255,61,85,.5)">same parameter. same value leaving.</div>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+        <span class="chip bad">payer unguarded</span>
+        <span class="chip bad">value leaves anyway</span>
+      </div>
+    </div>
+    <div class="title">The guard sits on <span class="g">release</span>. It is missing on <span class="q">refund</span>.</div>
+    <div class="fine">Both functions move value. Same parameter. One checks it, the other does not. Reported as FINDING, with the file and line of both sides.</div>
+  </div>
+
+  <!-- SCENE 2 : the tests -->
+  <div class="scene" id="s2">
+    <div class="brand"><span class="disc"></span> CLEARANCE · PROBES</div>
+    <div class="cmd">$ node --test tests/</div>
+    <div class="panel pl">
+      <div class="hd"><b>WHAT IS PINNED</b></div>
+      <div class="row"><span>a guard on one sibling, not the other</span><span class="a plus">pass</span></div>
+      <div class="row"><span>the same guard on both siblings</span><span class="a plus">pass</span></div>
+      <div class="row"><span>a commented-out guard is not a guard</span><span class="a plus">pass</span></div>
+      <div class="row"><span>a read-only function is not a finding</span><span class="a plus">pass</span></div>
+      <div style="margin-top:14px"><span class="chip">a field with no sibling is not compared</span></div>
+    </div>
+    <div class="panel pr">
+      <div class="hd"><b>THE RULE THAT MATTERS MOST</b></div>
+      <div class="code">a verdict with no evidence<br>is <span class="noguard">not printed</span>.<br><br>it is dropped, and counted.</div>
+      <div class="code">where the tool cannot decide,<br>it says <span class="warn">cannot check</span>.<br><br>it never reports a pass<br>it did not earn.</div>
+      <div style="margin-top:10px"><span class="chip">11 of 11 pass</span></div>
+    </div>
+    <div class="title">The tool holds itself to the standard it <span class="g">measures others against</span>.</div>
+    <div class="fine">A tool that reports a claim it cannot back is committing the same defect it exists to find.</div>
+  </div>
+
+  <!-- SCENE 3 : the honest negative -->
+  <div class="scene" id="s3">
+    <div class="brand"><span class="disc"></span> CLEARANCE · PROBES</div>
+    <div class="cmd">$ probes /tmp/biq.json</div>
+    <div class="panel pl">
+      <div class="hd"><b>A REAL SPEC, 128 KB, FROM A LIVE SERVICE</b></div>
+      <div class="code sm">probe  surface            verdict        evidence</div>
+      <div class="code sm">-----  -----------------  -------------  --------</div>
+      <div class="code sm">A      GET /api/x402/v1/…  <span class="warn">CANNOT_CHECK</span></div>
+      <div class="code sm">0 finding(s), 0 ok, 1 cannot check</div>
+      <div style="margin-top:14px"><span class="chip warnc">nothing claimed</span></div>
+    </div>
+    <div class="panel pr">
+      <div class="hd"><b>WHY THIS IS THE RIGHT ANSWER</b></div>
+      <div class="code sm">"slug" appears in 3 operations and<br>none of them states a constraint,<br>so there is nothing to compare.</div>
+      <div class="code sm">A spec declares the <span class="fn">shape</span> of a request.<br>A rule about who may send it<br>lives in the <span class="fn">code</span>.</div>
+      <div style="margin-top:10px"><span class="chip">so the probe reads code</span></div>
+    </div>
+    <div class="title">It found nothing, and said so, instead of <span class="h">inventing a finding</span>.</div>
+    <div class="fine">This run is why Probe A reads source and not specifications. The negative result is what changed the design.</div>
+  </div>
+
+  <div id="vig"></div>
+</div>
+</body></html>

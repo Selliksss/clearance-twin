@@ -22,9 +22,11 @@ See [`SPEC.md`](SPEC.md) for the full specification.
 
 ## Status
 
-This repository currently holds **planning artifacts written before the event build
-window**. No application code is committed yet; the code is written during the window,
-in small commits, as [`PLAN.md`](PLAN.md) sets out.
+The event build window ran **3 to 6 December 2026**, and the work done inside it is
+committed in small steps rather than one. [`ETHGLOBAL-WINDOW.md`](ETHGLOBAL-WINDOW.md)
+states the split with commit hashes, so a reader can check which commits are window work
+and which are the foundation that existed before it, instead of taking the claim on
+trust.
 
 Stating this plainly is deliberate. The build is on the Continuity track, which
 requires the pre-existing work to be documented rather than implied.
