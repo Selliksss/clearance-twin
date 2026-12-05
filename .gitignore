@@ -8,3 +8,5 @@ concordium/clearance-gate/target/
 concordium/clearance-gate/concordium-out/
 *.pem
 *.key
+
+.DS_Store
