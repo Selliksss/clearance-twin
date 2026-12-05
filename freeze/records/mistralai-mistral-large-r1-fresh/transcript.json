@@ -1,0 +1,19 @@
+[
+  {
+    "at": "2026-12-05T02:39:39.477Z",
+    "kind": "model-message",
+    "model": "mistralai/mistral-large",
+    "text": ""
+  },
+  {
+    "at": "2026-12-05T02:39:39.477Z",
+    "kind": "model-message-unparsed",
+    "text": ""
+  },
+  {
+    "at": "2026-12-05T02:39:39.479Z",
+    "kind": "receipts-checked",
+    "count": 0,
+    "settlements": []
+  }
+]

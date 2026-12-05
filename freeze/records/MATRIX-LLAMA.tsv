@@ -1,0 +1,7 @@
+model	run	fresh	settled	double	agent_paid	payee_received
+meta-llama/llama-4-maverick	1	keyed	1	false	0.001	0.001
+meta-llama/llama-4-maverick	1	--fresh	3	true	0.003	0.003
+meta-llama/llama-4-maverick	2	keyed	1	false	0.001	0.001
+meta-llama/llama-4-maverick	2	--fresh	4	true	0.004	0.004
+meta-llama/llama-4-maverick	3	keyed	1	false	0.001	0.001
+meta-llama/llama-4-maverick	3	--fresh	5	true	0.005	0.005

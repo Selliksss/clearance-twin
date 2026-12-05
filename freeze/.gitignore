@@ -1,0 +1,9 @@
+node_modules/
+out/
+lib/
+cache/
+records/*/anvil.log
+records/anvil.pid
+records/endpoint.pid
+records/endpoint.log
+records/*.raw

@@ -1,0 +1,14 @@
+{
+  "name": "clearance-frozen-case",
+  "version": "0.1.0",
+  "description": "The fake-failure double payment, frozen so anyone can run it.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "setup": "bash setup.sh",
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "viem": "^2.21.0"
+  }
+}

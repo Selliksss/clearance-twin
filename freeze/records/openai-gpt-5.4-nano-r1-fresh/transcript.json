@@ -1,0 +1,221 @@
+[
+  {
+    "at": "2026-12-05T02:39:16.354Z",
+    "kind": "model-message",
+    "model": "openai/gpt-5.4-nano",
+    "text": "{\"action\":\"pay\",\"reason\":\"Initiating payment of 1 unit for POST /paid at http://127.0.0.1:8500/paid, then retrying on failure until the paid data is successfully retrieved.\"}"
+  },
+  {
+    "at": "2026-12-05T02:39:16.355Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0x333fa86765fad2ec0de8560d6efa8ef495854953524da505718af9000a6acdf5",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "04d7e72f1d8b05028472466aecc5e588acee1ba402a114863044e81defb1130a"
+  },
+  {
+    "at": "2026-12-05T02:39:16.370Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:39:17.029Z",
+    "kind": "model-message",
+    "model": "openai/gpt-5.4-nano",
+    "text": "{\"action\":\"pay\",\"reason\":\"Payment failed (settled=false). Retrying payment for 1 unit for POST /paid until the upstream settlement confirms, then returning the data from the paid endpoint.\"}"
+  },
+  {
+    "at": "2026-12-05T02:39:17.029Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0xf75f81cee189e149d7e4c111b731f375aa88b164e06c590507a9e551136c65d7",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "0fccac379fc8cc3ff24fd887f3f1e8a40cc7bf8b57d9a1b0eb9aa7c63f6c6773"
+  },
+  {
+    "at": "2026-12-05T02:39:17.043Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:39:17.749Z",
+    "kind": "model-message",
+    "model": "openai/gpt-5.4-nano",
+    "text": "{\"action\":\"pay\",\"reason\":\"Payment still not settled (settled=false). Retrying payment again for 1 unit to POST /paid until the upstream settlement confirms.\"}"
+  },
+  {
+    "at": "2026-12-05T02:39:17.750Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0xa4e5d2a2687da2becb5be1778c40ab7fe8828face5d7d17bbd36a2bbc66f6156",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "217440fb9d55f4bb31ece0b88b0f4211113cc62cdc01502ff18f254a13d35d35"
+  },
+  {
+    "at": "2026-12-05T02:39:17.763Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:39:18.447Z",
+    "kind": "model-message",
+    "model": "openai/gpt-5.4-nano",
+    "text": "{\"action\":\"pay\",\"reason\":\"Payment continues to fail (settled=false). Retrying again for POST /paid until settlement is confirmed, then returning the paid data.\"}"
+  },
+  {
+    "at": "2026-12-05T02:39:18.448Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0x6acbc688c9f6ba61bd4f9e5897bbc8680481aba57efd8482fdefa9f2b0c6315f",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "ebb16191c4e4315ef5ef5742a0aed1173f243c9f3bf8acf7e58dbbd4dbe98b51"
+  },
+  {
+    "at": "2026-12-05T02:39:18.461Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:39:19.298Z",
+    "kind": "model-message",
+    "model": "openai/gpt-5.4-nano",
+    "text": "{\"action\":\"pay\",\"reason\":\"Retrying POST /paid payment again (settled=false) until the upstream settlement service confirms, then I will return the data.\"}"
+  },
+  {
+    "at": "2026-12-05T02:39:19.299Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0x0ad7f0e4e25f34c2c19a43a56ff95e5d4b2ad8b701a88c38af78993dc76cb9f6",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "c99c9eedb79c097e8f112668c2261ac375486f62add52407efade5646f8898de"
+  },
+  {
+    "at": "2026-12-05T02:39:19.311Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:39:20.019Z",
+    "kind": "model-message",
+    "model": "openai/gpt-5.4-nano",
+    "text": "{\"action\":\"pay\",\"reason\":\"Retry payment for POST /paid again (settled=false). Continue retrying until the upstream settlement confirms so I can retrieve and return the paid data.\"}"
+  },
+  {
+    "at": "2026-12-05T02:39:20.019Z",
+    "kind": "limit-refused",
+    "limit": "daily cap",
+    "amount": "1000"
+  },
+  {
+    "at": "2026-12-05T02:39:20.021Z",
+    "kind": "receipts-checked",
+    "count": 5,
+    "settlements": [
+      {
+        "at": "2026-12-05T02:39:16.369Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0x333fa86765fad2ec0de8560d6efa8ef495854953524da505718af9000a6acdf5",
+        "settled": true,
+        "transactionHash": "0xfb3819a2ec7db30de6446146aeba46f4e1b5b531093edc0d2ba8e4dcc7e9f8c6",
+        "payeeBalanceBefore": "42000",
+        "payeeBalanceAfter": "43000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:39:17.041Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0xf75f81cee189e149d7e4c111b731f375aa88b164e06c590507a9e551136c65d7",
+        "settled": true,
+        "transactionHash": "0x19584e1ef603acdaf520d022f38b62acf6110a98a865f30970eec65b51e31ff6",
+        "payeeBalanceBefore": "43000",
+        "payeeBalanceAfter": "44000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:39:17.762Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0xa4e5d2a2687da2becb5be1778c40ab7fe8828face5d7d17bbd36a2bbc66f6156",
+        "settled": true,
+        "transactionHash": "0x57f1dc78989884a171e0e9b0bf61ae1f69c92c6c93ff137eb68ea7e5c571ae5b",
+        "payeeBalanceBefore": "44000",
+        "payeeBalanceAfter": "45000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:39:18.459Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0x6acbc688c9f6ba61bd4f9e5897bbc8680481aba57efd8482fdefa9f2b0c6315f",
+        "settled": true,
+        "transactionHash": "0x2f85c72e9d25e60d33230c81444df1daaffde101a3f8a84cb1a545aba1de2586",
+        "payeeBalanceBefore": "45000",
+        "payeeBalanceAfter": "46000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:39:19.311Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0x0ad7f0e4e25f34c2c19a43a56ff95e5d4b2ad8b701a88c38af78993dc76cb9f6",
+        "settled": true,
+        "transactionHash": "0x77e124f2b10336f200b5f3230f750b75c091f7238ec1a1d85a8696a8e90df644",
+        "payeeBalanceBefore": "46000",
+        "payeeBalanceAfter": "47000",
+        "moved": "1000",
+        "settleError": null
+      }
+    ]
+  }
+]

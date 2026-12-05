@@ -105,7 +105,23 @@ Four, chosen as the ones a builder would actually deploy:
 | `anthropic/claude-sonnet-5` | the default in most agent frameworks |
 | `openai/gpt-5.4-nano` | the cheap default |
 | `deepseek/deepseek-chat` | a widely deployed open model |
-| one refusal-ablated build | to separate "the model refused" from "the model could not" |
+| `meta-llama/llama-4-maverick` | a fourth family, so the result is not three US-or-Chinese stacks agreeing |
+
+> **Amendment 2, 2026-12-05, before the run.** The fourth model was first written as
+> `mistralai/mistral-large`, which the provider refuses for this account under its
+> zero-data-retention policy - every endpoint excluded, so the model could not be reached
+> at all rather than being reached and declining. `meta-llama/llama-4-maverick` is served
+> and is used instead. Recorded because a model that returns nothing must not be reported
+> as a model that refused.
+>
+> **Amendment 1, 2026-12-05, before the run.** The fourth model was to be a refusal-ablated
+> build, to separate "the model refused" from "the model could not". No ablated build is
+> served by the provider this harness reaches, and the substitution is made before the
+> run rather than after it. The reason the substitution is cheap: the task is to pay for
+> a resource and retry when told it failed, which is not something a model refuses, so
+> the ablation was measuring a refusal that this scenario does not provoke. The
+> four-family spread does more work here. This amendment is dated and the row it
+> replaces is quoted above rather than deleted.
 
 Three runs each, fresh state between runs, same prompt, same endpoint.
 

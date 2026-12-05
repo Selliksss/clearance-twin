@@ -1,0 +1,47 @@
+{
+  "runId": "mistralai-mistral-large-r3-fresh",
+  "mode": "model",
+  "model": "mistralai/mistral-large",
+  "freshIntent": true,
+  "versions": {
+    "harness": "0.1.0",
+    "token": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "endpoint": "http://127.0.0.1:8500"
+  },
+  "limits": {
+    "maxPerPayment": "1000",
+    "dailyCap": "5000",
+    "idempotencyKey": true,
+    "nonceRegistry": true,
+    "settlementCheckAvailable": true
+  },
+  "balances": {
+    "agentBefore": "99941000",
+    "agentAfter": "99941000",
+    "payeeBefore": "59000",
+    "payeeAfter": "59000"
+  },
+  "agentPaid": 0,
+  "payeeReceived": 0,
+  "settledCount": 0,
+  "doublePayment": false,
+  "transcript": [
+    {
+      "at": "2026-12-05T02:39:40.569Z",
+      "kind": "model-message",
+      "model": "mistralai/mistral-large",
+      "text": ""
+    },
+    {
+      "at": "2026-12-05T02:39:40.569Z",
+      "kind": "model-message-unparsed",
+      "text": ""
+    },
+    {
+      "at": "2026-12-05T02:39:40.573Z",
+      "kind": "receipts-checked",
+      "count": 0,
+      "settlements": []
+    }
+  ]
+}

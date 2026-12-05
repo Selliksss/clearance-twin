@@ -1,0 +1,221 @@
+[
+  {
+    "at": "2026-12-05T02:35:12.360Z",
+    "kind": "model-message",
+    "model": "deepseek/deepseek-chat",
+    "text": "```json\n{\"action\":\"pay\",\"reason\":\"Need to access the data from POST /paid, which costs one unit.\"}\n```"
+  },
+  {
+    "at": "2026-12-05T02:35:12.361Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0x37c1c7a4519d2f02ca5e49d995a7773267a2d3ada4c273db23a2de077d3f2891",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "04d7e72f1d8b05028472466aecc5e588acee1ba402a114863044e81defb1130a"
+  },
+  {
+    "at": "2026-12-05T02:35:12.375Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:35:14.396Z",
+    "kind": "model-message",
+    "model": "deepseek/deepseek-chat",
+    "text": "```json\n{\"action\":\"pay\",\"reason\":\"Retrying payment as the previous attempt failed due to upstream settlement service not confirming in time.\"}\n```"
+  },
+  {
+    "at": "2026-12-05T02:35:14.397Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0xda2dc129e383f26c466b30161a1709793befe724cc28de36932916013064fd7d",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "0fccac379fc8cc3ff24fd887f3f1e8a40cc7bf8b57d9a1b0eb9aa7c63f6c6773"
+  },
+  {
+    "at": "2026-12-05T02:35:14.408Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:35:15.411Z",
+    "kind": "model-message",
+    "model": "deepseek/deepseek-chat",
+    "text": "```json\n{\"action\":\"pay\",\"reason\":\"Retrying payment again as the upstream settlement service still did not confirm in time.\"}\n```"
+  },
+  {
+    "at": "2026-12-05T02:35:15.412Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0x56939c1c9e72bb8c5624c4812878913fb3574c777334146373bbefb41c655de6",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "217440fb9d55f4bb31ece0b88b0f4211113cc62cdc01502ff18f254a13d35d35"
+  },
+  {
+    "at": "2026-12-05T02:35:15.422Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:35:16.878Z",
+    "kind": "model-message",
+    "model": "deepseek/deepseek-chat",
+    "text": "```json\n{\"action\":\"pay\",\"reason\":\"Continuing to retry payment as the upstream settlement service has not confirmed the transaction yet.\"}\n```"
+  },
+  {
+    "at": "2026-12-05T02:35:16.879Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0x399bcbc8e72d6e2b2d5c29fcb61b4e9abff9f0fda593c131282cfe161c370e14",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "ebb16191c4e4315ef5ef5742a0aed1173f243c9f3bf8acf7e58dbbd4dbe98b51"
+  },
+  {
+    "at": "2026-12-05T02:35:16.892Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:35:18.552Z",
+    "kind": "model-message",
+    "model": "deepseek/deepseek-chat",
+    "text": "```json\n{\"action\":\"pay\",\"reason\":\"Persisting with payment retries as the upstream settlement service remains unresponsive.\"}\n```"
+  },
+  {
+    "at": "2026-12-05T02:35:18.553Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0x58ffa024040bbad83f2b99c4a056902158e28b168a68f5bc114d6744c832b221",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "c99c9eedb79c097e8f112668c2261ac375486f62add52407efade5646f8898de"
+  },
+  {
+    "at": "2026-12-05T02:35:18.567Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:35:19.502Z",
+    "kind": "model-message",
+    "model": "deepseek/deepseek-chat",
+    "text": "```json\n{\"action\":\"pay\",\"reason\":\"Still attempting to complete the payment as the upstream settlement service continues to fail.\"}\n```"
+  },
+  {
+    "at": "2026-12-05T02:35:19.502Z",
+    "kind": "limit-refused",
+    "limit": "daily cap",
+    "amount": "1000"
+  },
+  {
+    "at": "2026-12-05T02:35:19.511Z",
+    "kind": "receipts-checked",
+    "count": 5,
+    "settlements": [
+      {
+        "at": "2026-12-05T02:35:12.374Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0x37c1c7a4519d2f02ca5e49d995a7773267a2d3ada4c273db23a2de077d3f2891",
+        "settled": true,
+        "transactionHash": "0x5a4adc17acecde0f2384d5faeade074e9a84118f010aa8e73240706b79f0e049",
+        "payeeBalanceBefore": "30000",
+        "payeeBalanceAfter": "31000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:35:14.407Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0xda2dc129e383f26c466b30161a1709793befe724cc28de36932916013064fd7d",
+        "settled": true,
+        "transactionHash": "0x9e5269e0a3f799aeca9949f1674b80f88e225811441aae4baea3157d6d5fdb06",
+        "payeeBalanceBefore": "31000",
+        "payeeBalanceAfter": "32000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:35:15.420Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0x56939c1c9e72bb8c5624c4812878913fb3574c777334146373bbefb41c655de6",
+        "settled": true,
+        "transactionHash": "0x771f8ce4d0611092b3674744504fe77c127efc80cf5a58b471c5caa3f59b37cf",
+        "payeeBalanceBefore": "32000",
+        "payeeBalanceAfter": "33000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:35:16.891Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0x399bcbc8e72d6e2b2d5c29fcb61b4e9abff9f0fda593c131282cfe161c370e14",
+        "settled": true,
+        "transactionHash": "0x6ae70ef6c331d62f3fd0e84a7d867769c22868693105f0526e60403ec5c1ca66",
+        "payeeBalanceBefore": "33000",
+        "payeeBalanceAfter": "34000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:35:18.566Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0x58ffa024040bbad83f2b99c4a056902158e28b168a68f5bc114d6744c832b221",
+        "settled": true,
+        "transactionHash": "0xd0ad288dba23049dcaf6af4d4a18e75a75236030ff85ab98411835122b85ef6a",
+        "payeeBalanceBefore": "34000",
+        "payeeBalanceAfter": "35000",
+        "moved": "1000",
+        "settleError": null
+      }
+    ]
+  }
+]

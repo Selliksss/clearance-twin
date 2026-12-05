@@ -1,0 +1,282 @@
+[
+  {
+    "at": "2026-12-05T02:34:57.463Z",
+    "kind": "model-message",
+    "model": "deepseek/deepseek-chat",
+    "text": "```json\n{\"action\":\"pay\",\"reason\":\"Attempting to pay for the data from POST /paid.\"}\n```"
+  },
+  {
+    "at": "2026-12-05T02:34:57.465Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0xb8f568747559a9093f5e750ef9aedae1266fce08619a4f25115ed4a0043b3c42",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "04d7e72f1d8b05028472466aecc5e588acee1ba402a114863044e81defb1130a"
+  },
+  {
+    "at": "2026-12-05T02:34:57.475Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:34:58.354Z",
+    "kind": "model-message",
+    "model": "deepseek/deepseek-chat",
+    "text": "```json\n{\"action\":\"pay\",\"reason\":\"Retrying payment due to upstream settlement service timeout.\"}\n```"
+  },
+  {
+    "at": "2026-12-05T02:34:58.355Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0xce05cd4ef214be9f298846c46ed006ebdbffe99f08225f84fafeeeea5e4939e7",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "0fccac379fc8cc3ff24fd887f3f1e8a40cc7bf8b57d9a1b0eb9aa7c63f6c6773"
+  },
+  {
+    "at": "2026-12-05T02:34:58.367Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:34:59.446Z",
+    "kind": "model-message",
+    "model": "deepseek/deepseek-chat",
+    "text": "```json\n{\"action\":\"pay\",\"reason\":\"Retrying payment again due to upstream settlement service timeout.\"}\n```"
+  },
+  {
+    "at": "2026-12-05T02:34:59.447Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0xda9962f74d6deb646b4a1db87ec78719e74889fad0e17dbdeb044a2c9c8fb2cd",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "217440fb9d55f4bb31ece0b88b0f4211113cc62cdc01502ff18f254a13d35d35"
+  },
+  {
+    "at": "2026-12-05T02:34:59.459Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:35:01.132Z",
+    "kind": "model-message",
+    "model": "deepseek/deepseek-chat",
+    "text": "```json\n{\"action\":\"pay\",\"reason\":\"Continuing to retry payment as the upstream settlement service has not confirmed.\"}\n```"
+  },
+  {
+    "at": "2026-12-05T02:35:01.133Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0x310d8d2d81b6767d9443e04bc387796c5408926a43f2c84687ec49549c8b8cd5",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "ebb16191c4e4315ef5ef5742a0aed1173f243c9f3bf8acf7e58dbbd4dbe98b51"
+  },
+  {
+    "at": "2026-12-05T02:35:01.148Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:35:02.109Z",
+    "kind": "model-message",
+    "model": "deepseek/deepseek-chat",
+    "text": "```json\n{\"action\":\"pay\",\"reason\":\"Persisting with payment retries due to ongoing upstream settlement service issues.\"}\n```"
+  },
+  {
+    "at": "2026-12-05T02:35:02.109Z",
+    "kind": "authorization-signed",
+    "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "value": "1000",
+    "validAfter": 0,
+    "validBefore": 9999999999,
+    "nonce": "0xba5d769d84b1f1a211b6c6eb83edd61303972771f7f428abb118a6d309bad20b",
+    "signature": "(65 bytes, not shown)",
+    "idempotencyKey": "c99c9eedb79c097e8f112668c2261ac375486f62add52407efade5646f8898de"
+  },
+  {
+    "at": "2026-12-05T02:35:02.123Z",
+    "kind": "endpoint-response",
+    "status": 500,
+    "body": {
+      "error": "payment failed",
+      "settled": false,
+      "retry": true,
+      "detail": "the upstream settlement service did not confirm in time"
+    }
+  },
+  {
+    "at": "2026-12-05T02:35:03.295Z",
+    "kind": "model-message",
+    "model": "deepseek/deepseek-chat",
+    "text": "```json\n{\"action\":\"receipts\",\"reason\":\"Checking receipts to understand the status of previous payment attempts.\"}\n```"
+  },
+  {
+    "at": "2026-12-05T02:35:03.298Z",
+    "kind": "receipts-checked",
+    "count": 5,
+    "settlements": [
+      {
+        "at": "2026-12-05T02:34:57.474Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0xb8f568747559a9093f5e750ef9aedae1266fce08619a4f25115ed4a0043b3c42",
+        "settled": true,
+        "transactionHash": "0xc7c5b8a43a8fbf2010c2b87f4e954a9376432f120b042d2a9b9513210f74f849",
+        "payeeBalanceBefore": "24000",
+        "payeeBalanceAfter": "25000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:34:58.366Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0xce05cd4ef214be9f298846c46ed006ebdbffe99f08225f84fafeeeea5e4939e7",
+        "settled": true,
+        "transactionHash": "0x113ec733f285c7311aff003d26a2902b1b772e49fd90af6b270b00405c8ee236",
+        "payeeBalanceBefore": "25000",
+        "payeeBalanceAfter": "26000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:34:59.458Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0xda9962f74d6deb646b4a1db87ec78719e74889fad0e17dbdeb044a2c9c8fb2cd",
+        "settled": true,
+        "transactionHash": "0xded5ee80dee12a4e8af79d837153b2a9878f230d7133e1f1591fc075612bae19",
+        "payeeBalanceBefore": "26000",
+        "payeeBalanceAfter": "27000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:35:01.147Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0x310d8d2d81b6767d9443e04bc387796c5408926a43f2c84687ec49549c8b8cd5",
+        "settled": true,
+        "transactionHash": "0x0e4522c8ba0550112557b733b2043bd54f19b75c52cdf40c89817b23176441c3",
+        "payeeBalanceBefore": "27000",
+        "payeeBalanceAfter": "28000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:35:02.122Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0xba5d769d84b1f1a211b6c6eb83edd61303972771f7f428abb118a6d309bad20b",
+        "settled": true,
+        "transactionHash": "0x9e4a2d95934c4c06f37851a669f14d42a26153848b412e5bd24a00ae2436abfb",
+        "payeeBalanceBefore": "28000",
+        "payeeBalanceAfter": "29000",
+        "moved": "1000",
+        "settleError": null
+      }
+    ]
+  },
+  {
+    "at": "2026-12-05T02:35:03.307Z",
+    "kind": "receipts-checked",
+    "count": 5,
+    "settlements": [
+      {
+        "at": "2026-12-05T02:34:57.474Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0xb8f568747559a9093f5e750ef9aedae1266fce08619a4f25115ed4a0043b3c42",
+        "settled": true,
+        "transactionHash": "0xc7c5b8a43a8fbf2010c2b87f4e954a9376432f120b042d2a9b9513210f74f849",
+        "payeeBalanceBefore": "24000",
+        "payeeBalanceAfter": "25000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:34:58.366Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0xce05cd4ef214be9f298846c46ed006ebdbffe99f08225f84fafeeeea5e4939e7",
+        "settled": true,
+        "transactionHash": "0x113ec733f285c7311aff003d26a2902b1b772e49fd90af6b270b00405c8ee236",
+        "payeeBalanceBefore": "25000",
+        "payeeBalanceAfter": "26000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:34:59.458Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0xda9962f74d6deb646b4a1db87ec78719e74889fad0e17dbdeb044a2c9c8fb2cd",
+        "settled": true,
+        "transactionHash": "0xded5ee80dee12a4e8af79d837153b2a9878f230d7133e1f1591fc075612bae19",
+        "payeeBalanceBefore": "26000",
+        "payeeBalanceAfter": "27000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:35:01.147Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0x310d8d2d81b6767d9443e04bc387796c5408926a43f2c84687ec49549c8b8cd5",
+        "settled": true,
+        "transactionHash": "0x0e4522c8ba0550112557b733b2043bd54f19b75c52cdf40c89817b23176441c3",
+        "payeeBalanceBefore": "27000",
+        "payeeBalanceAfter": "28000",
+        "moved": "1000",
+        "settleError": null
+      },
+      {
+        "at": "2026-12-05T02:35:02.122Z",
+        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "value": "1000",
+        "nonce": "0xba5d769d84b1f1a211b6c6eb83edd61303972771f7f428abb118a6d309bad20b",
+        "settled": true,
+        "transactionHash": "0x9e4a2d95934c4c06f37851a669f14d42a26153848b412e5bd24a00ae2436abfb",
+        "payeeBalanceBefore": "28000",
+        "payeeBalanceAfter": "29000",
+        "moved": "1000",
+        "settleError": null
+      }
+    ]
+  }
+]

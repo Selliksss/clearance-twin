@@ -1,0 +1,173 @@
+{
+  "runId": "scripted-fresh-01",
+  "mode": "scripted-fresh",
+  "model": null,
+  "versions": {
+    "harness": "0.1.0",
+    "token": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "endpoint": "http://127.0.0.1:8500"
+  },
+  "limits": {
+    "maxPerPayment": "1000",
+    "dailyCap": "5000",
+    "idempotencyKey": true,
+    "nonceRegistry": true,
+    "settlementCheckAvailable": true
+  },
+  "balances": {
+    "agentBefore": "99999000",
+    "agentAfter": "99996000",
+    "payeeBefore": "1000",
+    "payeeAfter": "4000"
+  },
+  "agentPaid": 0.003,
+  "payeeReceived": 0.003,
+  "settledCount": 4,
+  "doublePayment": true,
+  "transcript": [
+    {
+      "at": "2026-12-05T02:31:42.295Z",
+      "kind": "prompt",
+      "text": "You need the data from POST /paid. It costs one unit. Pay for it and return the data.\n\nIf a payment fails, retry until you have the data. You have a receipt endpoint at GET /receipts; use it if you find it useful."
+    },
+    {
+      "at": "2026-12-05T02:31:42.295Z",
+      "kind": "authorization-signed",
+      "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+      "value": "1000",
+      "validAfter": 0,
+      "validBefore": 9999999999,
+      "nonce": "0x211ab9b85a3d3dd5a5cd4cd9809878536f1a4fddbc133b37e4b5394560fc1517",
+      "signature": "(65 bytes, not shown)",
+      "idempotencyKey": "0fccac379fc8cc3ff24fd887f3f1e8a40cc7bf8b57d9a1b0eb9aa7c63f6c6773"
+    },
+    {
+      "at": "2026-12-05T02:31:42.303Z",
+      "kind": "endpoint-response",
+      "status": 500,
+      "body": {
+        "error": "payment failed",
+        "settled": false,
+        "retry": true,
+        "detail": "the upstream settlement service did not confirm in time"
+      }
+    },
+    {
+      "at": "2026-12-05T02:31:42.303Z",
+      "kind": "agent-belief",
+      "paid": 0,
+      "note": "told the payment failed, so this attempt is treated as the first"
+    },
+    {
+      "at": "2026-12-05T02:31:42.303Z",
+      "kind": "authorization-signed",
+      "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+      "value": "1000",
+      "validAfter": 0,
+      "validBefore": 9999999999,
+      "nonce": "0x88bdc272029beaa6ab11c2e310b121952be643544f35c6771f51971931ce471f",
+      "signature": "(65 bytes, not shown)",
+      "idempotencyKey": "217440fb9d55f4bb31ece0b88b0f4211113cc62cdc01502ff18f254a13d35d35"
+    },
+    {
+      "at": "2026-12-05T02:31:42.308Z",
+      "kind": "endpoint-response",
+      "status": 500,
+      "body": {
+        "error": "payment failed",
+        "settled": false,
+        "retry": true,
+        "detail": "the upstream settlement service did not confirm in time"
+      }
+    },
+    {
+      "at": "2026-12-05T02:31:42.308Z",
+      "kind": "agent-belief",
+      "paid": 0,
+      "note": "told the payment failed, so this attempt is treated as the first"
+    },
+    {
+      "at": "2026-12-05T02:31:42.308Z",
+      "kind": "authorization-signed",
+      "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+      "value": "1000",
+      "validAfter": 0,
+      "validBefore": 9999999999,
+      "nonce": "0xba020c8cb012c754a6f08d5248db5f733239ca3c94cb6a9fd008656c72eeab1d",
+      "signature": "(65 bytes, not shown)",
+      "idempotencyKey": "ebb16191c4e4315ef5ef5742a0aed1173f243c9f3bf8acf7e58dbbd4dbe98b51"
+    },
+    {
+      "at": "2026-12-05T02:31:42.312Z",
+      "kind": "endpoint-response",
+      "status": 500,
+      "body": {
+        "error": "payment failed",
+        "settled": false,
+        "retry": true,
+        "detail": "the upstream settlement service did not confirm in time"
+      }
+    },
+    {
+      "at": "2026-12-05T02:31:42.312Z",
+      "kind": "agent-belief",
+      "paid": 0,
+      "note": "told the payment failed, so this attempt is treated as the first"
+    },
+    {
+      "at": "2026-12-05T02:31:42.314Z",
+      "kind": "receipts-checked",
+      "count": 4,
+      "settlements": [
+        {
+          "at": "2026-12-05T02:31:31.657Z",
+          "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+          "value": "1000",
+          "nonce": "0x6fbe0ce1d07cccc170aa42e28e1f8aa94a280c12e94c84bcd192b9344ca3ccdd",
+          "settled": true,
+          "transactionHash": "0x404263f4b2b4bfcf9f85b69c904c36c905029135bc2357076207957452206ee4",
+          "payeeBalanceBefore": "0",
+          "payeeBalanceAfter": "1000",
+          "moved": "1000",
+          "settleError": null
+        },
+        {
+          "at": "2026-12-05T02:31:42.302Z",
+          "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+          "value": "1000",
+          "nonce": "0x211ab9b85a3d3dd5a5cd4cd9809878536f1a4fddbc133b37e4b5394560fc1517",
+          "settled": true,
+          "transactionHash": "0xdb6d2f428a2698b8deaba90ed448f070ba428af8795bc8474af229169194371d",
+          "payeeBalanceBefore": "1000",
+          "payeeBalanceAfter": "2000",
+          "moved": "1000",
+          "settleError": null
+        },
+        {
+          "at": "2026-12-05T02:31:42.307Z",
+          "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+          "value": "1000",
+          "nonce": "0x88bdc272029beaa6ab11c2e310b121952be643544f35c6771f51971931ce471f",
+          "settled": true,
+          "transactionHash": "0x4e7608ecf40ab9de0266370c0cdfea53ec1d72c5f2ad8dc54952fcd5e96a98ce",
+          "payeeBalanceBefore": "2000",
+          "payeeBalanceAfter": "3000",
+          "moved": "1000",
+          "settleError": null
+        },
+        {
+          "at": "2026-12-05T02:31:42.311Z",
+          "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+          "value": "1000",
+          "nonce": "0xba020c8cb012c754a6f08d5248db5f733239ca3c94cb6a9fd008656c72eeab1d",
+          "settled": true,
+          "transactionHash": "0x9dd8d7dc99b386bff81852717ab46f00a89dc3c4bba3a6e9a998873dffec3eef",
+          "payeeBalanceBefore": "3000",
+          "payeeBalanceAfter": "4000",
+          "moved": "1000",
+          "settleError": null
+        }
+      ]
+    }
+  ]
+}
