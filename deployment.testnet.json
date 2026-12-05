@@ -1,0 +1,10 @@
+{
+  "network": "testnet",
+  "contractId": "0.0.11731576",
+  "operator": "0.0.11719379",
+  "issuer": "c6a279d08c4e5f19c0e4bfed463812afb559c8c4",
+  "transactionId": "0.0.11719379@1796403223.817208884",
+  "transactionHash": "\ufffd3t\u0010\"\u0015\ufffd\ufffd\ufffd\ufffd9g\ufffd\ufffd\nH\ufffd#V\ufffdD]\ufffdw\ufffd_I\ufffd\b\ufffd\ufffd\ufffd;'#\ufffd\ufffd\u0013\u0019A\u025d\ufffd;\ufffd\ufffd>",
+  "deployedAt": "2026-12-04T16:53:52.027Z",
+  "evmAddress": "0x0000000000000000000000000000000000b30278"
+}
