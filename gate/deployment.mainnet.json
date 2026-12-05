@@ -1,0 +1,8 @@
+{
+  "network": "mainnet",
+  "contract": "0x06504d0C215027876f9B87468e7F1CE34389a419",
+  "operator": "0x2BFAB2ef5C1e47Ba14aDDc9B11F86f2eb9cC07cE",
+  "registry": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+  "transactionHash": "0x2254a4b37324c18e3efa4ebf68c3d4d21f25e59bd6c83e4d059730cdb1e388ab",
+  "deployedAt": "2026-12-05T02:24:21.522385+00:00"
+}

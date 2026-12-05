@@ -1,0 +1,19 @@
+{
+  "verdictHash": "06d19e759670c81612f59cfdddaa1ff0e55d409225fa1b9e9d589253f5b8b217",
+  "verdict": {
+    "agentId": 3,
+    "payTo": "0x0000000000000000000000000000000000000000",
+    "blockNumber": 66235504,
+    "transactionHash": "0x7f83b82df534b75e67691cf912336b6da6168e11bd2d944198c7e8a10798aced",
+    "gate": "0x06504d0C215027876f9B87468e7F1CE34389a419",
+    "price": 0.01,
+    "outcome": 1,
+    "outcomeName": "WalletCleared",
+    "readAt": "2026-12-05T02:40:00.000Z",
+    "versions": {
+      "server": "0.1.0",
+      "gate": "0.1.0",
+      "registry": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+    }
+  }
+}
