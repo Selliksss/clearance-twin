@@ -99,20 +99,47 @@ git log --date=iso --pretty='%h %ad %s' --since="2026-12-03T17:00:00+00:00" --re
 | `aa7202b` | 2026-12-04 | Key handling: one place on disk, never in the shell history |
 | `115c11a` | 2026-12-04 | Testnet: the whole cycle runs, and the badge needs no key |
 | `f661232` | 2026-12-04 | Deployment: publish the testnet address so the contract is checkable |
+| `01c0263` | 2026-12-04 | Bring `hedera/` in with its commits intact |
+| `e6dd2ca` | 2026-12-04 | Hedera: the badge belongs in this repository, not a second one |
+| `8e615c2` | 2026-12-04 | Untrack the Finder metadata a stranger should not scroll past |
+| `1f73e22` | 2026-12-04 | Hedera: reuse the bytecode file, and stop the ceiling from failing the deploy |
+| `bdb5e0f` | 2026-12-04 | Hedera: one working directory, and the forge cache is build output |
+| `916a2cd` | 2026-12-04 | Docs: nine probes, not five, and the spec says which five came before the window |
+| `a700cde` | 2026-12-05 | Hedera mainnet: the badge is live on a real chain, and the address is published |
+| `bcdf846` | 2026-12-05 | Untrack the Finder metadata in submission/ too |
+| `5884586` | 2026-12-05 | Gate: pay the address the registry names, and refuse a wallet it has cleared |
+| `69f71c3` | 2026-12-05 | Gate: the endpoint, the verifier, and a refusal that happened on mainnet |
+| `261b9b7` | 2026-12-05 | Gate: the acceptance, live, and the verifier reproduces both outcomes |
 
 The last four are the Hedera half, written in a separate working repository during the
 window and brought in under `hedera/` with their commits intact, so the dates above are
 the dates they were written and not the date they were merged.
 
-Twenty-nine commits, none of them a single large one, each a step that stands on its
-own. The last one is the one worth reading: the first real run against three
-repositories produced a hundred and seven findings, and most of them were claims a
-static read cannot support. That is the failure this harness exists to catch in other
-people's code, so the probes were changed to report a lead as a lead.
+Forty commits are submitted as window work, none of them a single large one, each a step
+that stands on its own. Three more are dated inside the window and are not submitted:
+they are the freeze, named in the section below. Forty-three commits carry a date inside
+the window in total.
 
-What the window work is, in one sentence: a set of probes that ask nine questions of
-a target's own code and surfaces, and a report contract that refuses to print a row
-that is not backed by the evidence it names.
+Two of the forty are worth reading. The first is `d43227f`: the first real run against
+three repositories produced a hundred and seven findings, and most of them were claims a
+static read cannot support. That is the failure this harness exists to catch in other
+people's code, so the probes were changed to report a lead as a lead. The second is
+`261b9b7`: the gate's refusal and its acceptance are both reproduced from one chain by
+`gate/verify.mjs`, reading the registry at the block the verdict names rather than at the
+current one, which is the difference between a verdict and an opinion.
+
+What the window work is, in one sentence: a set of probes that ask nine questions of a
+target's own code and surfaces, a certificate on Hedera that records the answer in a form
+nobody has to trust us for, and an x402 gate on Base that pays the address the registry
+names rather than the address the caller supplies.
+
+### Outside the submission, in the same repository
+
+`freeze/` is a fourth body of work committed inside the window and **not submitted as
+hackathon work.** It is the frozen reproduction promised in
+[x402-foundation/x402#4538](https://github.com/x402-foundation/x402/issues/4538): the
+fake-failure double payment, with the scenario registered before the run. It is named here
+so that a judge reading the tree does not have to guess whether it counts. It does not.
 
 ### Still to land before the window closes
 
