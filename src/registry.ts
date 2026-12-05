@@ -6,13 +6,15 @@
  * one file and one line, and that "not applicable" is a value a probe can return
  * rather than a silence.
  *
- * See SPEC-probes for the five probes this is built from.
+ * See SPEC-probes for the five probes this was built from; four more were added on the
+ * same machinery during the window, and the registry is what makes that one file and
+ * one line each.
  */
 import type { Row } from "./types.ts";
 import type { Target } from "./target.ts";
 
 export interface Probe {
-  /** "A" through "E". */
+  /** "A" through "I". */
   id: string;
   /** One line, what it answers. */
   question: string;

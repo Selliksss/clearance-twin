@@ -105,6 +105,12 @@ implement.
 
 Ordered by cost. The first one is built first because it needs no model at all.
 
+> **Written 30 November 2026, before the build window.** Five probes are specified
+> below. Four more (F to I) were added inside the window on the same machinery, and
+> their questions are listed in [`DESIGN-WINDOW-BUILD.md`](DESIGN-WINDOW-BUILD.md).
+> This section is left as it was written, because it describes what was specified
+> before the window opened, not what was built inside it.
+
 ### Probe A - sibling field (build first)
 
 **Question.** One field, two sibling requests or two sibling functions. Does one

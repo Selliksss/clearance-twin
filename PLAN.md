@@ -30,6 +30,9 @@ which is the author's measured rate against these estimates.
 | Piece | First pass | After /2.5 |
 |---|---|---|
 | Engine + probes A-E | 40-50 h | 16-20 h |
+
+> Written before the window. Four further probes were added inside it on the same
+> machinery; the current count and their questions are in `DESIGN-WINDOW-BUILD.md`.
 | Badge: binding, live read, SVG | 15-20 h | 6-8 h |
 | Repo, documents, video | 12-16 h | 5-7 h |
 | **Total** | | **27-35 h** |
@@ -104,7 +107,8 @@ gone. Nothing about that can be staged after the fact.
 
 ## What is deliberately not built
 
-- Probes beyond the five in `SPEC.md`.
+- Probes beyond the five in `SPEC.md`. Four more were added in the window anyway, on the
+  same machinery, because the machinery made them nearly free.
 - Any target without a machine-readable surface.
 - Automatic discovery of new defect classes. The tool checks for known classes.
 

@@ -63,7 +63,7 @@ repository tests the other direction - the **platforms** the agent pays through.
 
 | File | What it is |
 |---|---|
-| [`SPEC.md`](SPEC.md) | The specification: the class, the principle, the five probes, the output contract |
+| [`SPEC.md`](SPEC.md) | The specification: the class, the principle, the probes, the output contract |
 | [`PLAN.md`](PLAN.md) | Build order, estimates, the gate, the cut lines |
 | [`ATTRIBUTION.md`](ATTRIBUTION.md) | How AI tooling was used, stated precisely |
 | [`prompts/`](prompts/PROMPTS.md) | The prompt set that drives the build |

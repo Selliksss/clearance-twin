@@ -49,10 +49,26 @@ syntactically wrong. It is invisible to a model, because a model will agree with
 whichever version it is shown. It is visible only by comparing two places against each
 other, which is what this does.
 
-**Five probes.** A is pure comparison with no model in the loop: parse the surface,
-group fields by name across sibling operations, diff the constraints. B through E run
-on the same machinery over the value-moving surfaces, where a model proposes a
-candidate source and a fork or a live call verifies it.
+**Nine probes.** A is pure comparison with no model in the loop: parse the surface,
+group fields by name across sibling operations, diff the constraints. The other eight
+run on the same machinery and each answers one question:
+
+| | Question |
+|---|---|
+| **A** | Two places that should behave alike - does one carry a guard the other does not? |
+| **B** | Which properties does the platform present as established fact, and who actually sets them? |
+| **C** | Can an invariant the platform calls its own be broken by a lawful, cheap action? |
+| **D** | Do the platform's own surfaces agree about the same event? |
+| **E** | Which records that reputation or accounting leans on can be authored from outside? |
+| **F** | For each guard, is there an input on which it actually refuses? |
+| **G** | Can a caller get between the check and the effect? |
+| **H** | Is every comparison made in the same units? |
+| **I** | Does what the caller signs match what actually executes? |
+
+B, D, E, G, H and I read value-moving surfaces, where a model proposes a candidate and
+a fork or a live call verifies it. C reads the project's own prose against its code. F
+reads a guard and asks whether any input reaches the refusal. A is arithmetic on the
+surface and involves no model at all.
 
 **What makes it credible rather than plausible.** It reports `cannot check` where it
 could not decide, and it never reports a pass it did not earn. The output is a list of
@@ -109,14 +125,14 @@ That is the product.
 
 ## What "done" means
 
-- [ ] The probes run against a machine-readable target and report findings with evidence.
-- [ ] A finding with no evidence is not printed. `cannot check` appears where it should.
-- [ ] **The probes run against a target the author has never examined, and report something real.** This is the gate that separates a tool from a demo.
-- [ ] The badge binds to an on-chain identity, reads the contract live, and disappears on revocation.
+- [x] The probes run against a machine-readable target and report findings with evidence.
+- [x] A finding with no evidence is not printed. `cannot check` appears where it should.
+- [x] **The probes run against a target the author has never examined, and report something real.** Three unfamiliar repositories were run: x402, Sablier and Uniswap v4. Six defects in the tool's own code came out of those runs and were fixed.
+- [x] The badge binds to an on-chain identity, reads the contract live, and disappears on revocation. Testnet, 17 tests, the contract address published.
 - [ ] The x402 endpoint refuses payment when the wallet is cleared, on chain, with the server bypassed.
 - [ ] The verdict log carries the registry state at a named block, and an offline verifier reproduces every verdict from the chain alone.
 - [ ] The server is live at a public URL, reachable by anyone. Finalist judging refuses a video or a repository as a substitute.
-- [ ] The README explains the tool to someone who has never heard of it, and says plainly what it does not do.
+- [x] The README explains the tool to someone who has never heard of it, and says plainly what it does not do.
 
 ## Priority order
 
@@ -148,7 +164,8 @@ reports its own negative result is worth more than one that always succeeds.
 
 ## Deliberately not built
 
-- Probes beyond the five in `SPEC.md`.
+- Probes beyond the nine listed above. Four were added inside the window on the same
+  machinery; the limit is the machinery, not the count.
 - Any target without a machine-readable surface.
 - Automatic discovery of new defect classes. The tool checks for known classes.
 - Production hardening, multi-tenant hosting, and anything requiring live funds.
