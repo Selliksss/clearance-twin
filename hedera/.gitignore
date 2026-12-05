@@ -3,3 +3,4 @@ out/
 lib/
 deployment.*.json
 !deployment.testnet.json
+cache/
