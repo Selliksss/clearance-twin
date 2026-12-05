@@ -1,0 +1,10 @@
+{
+  "network": "mainnet",
+  "contractId": "0.0.10977417",
+  "operator": "0.0.10969859",
+  "issuer": "3ce1682d4b047619bed311998e6c83b00802dad3",
+  "evmAddress": "0x0000000000000000000000000000000000a78089",
+  "transactionId": "0.0.10969859@1796436154.873147718",
+  "bytecodeFileId": "0.0.10977404",
+  "deployedAt": "2026-12-05T02:02:45.804Z"
+}
