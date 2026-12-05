@@ -117,8 +117,7 @@ the dates they were written and not the date they were merged.
 
 Forty commits are submitted as window work, none of them a single large one, each a step
 that stands on its own. Three more are dated inside the window and are not submitted:
-they are the freeze, named in the section below. Forty-three commits carry a date inside
-the window in total.
+they are the freeze, named in the section below.
 
 Two of the forty are worth reading. The first is `d43227f`: the first real run against
 three repositories produced a hundred and seven findings, and most of them were claims a
