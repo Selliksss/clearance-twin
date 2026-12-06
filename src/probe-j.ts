@@ -31,8 +31,17 @@ import type { SourceFile, Target } from "./target.ts";
 import type { Probe } from "./registry.ts";
 import { extractFunctions, type SourceFunction } from "./source.ts";
 
-/** A construct that establishes an owner, an admin or a role. */
-const ESTABLISHES_AUTHORITY = /\b(Ownable|OwnableUpgradeable|AccessControl|AccessControlUpgradeable|Governable|Owned|__Ownable_init|_setupRole|__AccessControl_init)\b/;
+/**
+ * A construct that establishes an owner, an admin or a role.
+ *
+ * The list is not only the OpenZeppelin names. Safe never mentions `Ownable` and
+ * declares `modifier authorized` and `modifier onlySelf`, which is an authority by any
+ * other name, and a first version of this that looked only for the library names
+ * reported seventy Safe contracts as having no authority at all. That row was worse
+ * than silence: it was a false statement about a target the probe had not understood.
+ */
+const ESTABLISHES_AUTHORITY =
+  /\b(Ownable|OwnableUpgradeable|AccessControl|AccessControlUpgradeable|Governable|Owned|SelfAuthorized|__Ownable_init|_setupRole|__AccessControl_init)\b|\bmodifier\s+(only\w+|authorized|authorised|auth\w*|restricted)\b/;
 
 /** A modifier that consults one. */
 const AUTHORITY_MODIFIER = /^(only|requires?Auth|auth|admin|owner|restricted|permissioned)/i;
@@ -41,21 +50,43 @@ const AUTHORITY_MODIFIER = /^(only|requires?Auth|auth|admin|owner|restricted|per
 const AUTHORITY_GUARD = /\b(msg\.sender|_msgSender\(\))\s*==\s*\w*(owner|admin|governor|treasury|controller)|\bhasRole\s*\(|\bonlyOwner\b|\brequireOwner\b/i;
 
 /**
- * A line that writes state, as opposed to declaring a local.
+ * A line that writes state.
  *
- * The subscript is `[\w.\[\]]*` and not `\[[^\]]*\]`, which is the fix that made
- * this probe work at all: the function the real incident used writes
- * `contractAddresses[_sq[i]] = _address[i]`, and a pattern that stops at the first `]`
- * never reaches the `=` in a doubly-subscripted assignment. It found the singular
- * sibling and missed the batch one, which is the one the attacker called.
+ * Two shapes count, and both were arrived at by being wrong first.
+ *
+ * The subscript is `[\w.\[\]]*` rather than `\[[^\]]*\]`: the function the real
+ * incident used writes `contractAddresses[_sq[i]] = _address[i]`, and a pattern that
+ * stops at the first `]` never reaches the `=` in a doubly-subscripted assignment. It
+ * found the singular sibling and missed the batch one, which is the one the attacker
+ * called.
+ *
+ * And a bare name counts only when it is declared at the contract's own level. Without
+ * that check a local reassignment - `next = modules[index];` in a loop - reads as a
+ * state write, and widening what counts as an authority construct then produced four
+ * findings on Safe, every one of them a view function.
  */
-const WRITES_STATE = /^\s*(?:this\.)?[A-Za-z_]\w*[\w.\[\]]*\s*=\s*[^=]/m;
+const WRITES_SUBSCRIPT = /^\s*(?:this\.)?([A-Za-z_]\w*)[\w.]*\[[^\n]*\]\s*(?:[+\-*/]?=)\s*[^=]/m;
+const WRITES_PLAIN = /^\s*(?:this\.)?([A-Za-z_]\w*)\s*(?:[+\-*/]?=)\s*[^=]/m;
 const DECLARES_LOCAL = /^\s*(?:uint\d*|int\d*|bool|address|string|bytes\d*|mapping|var)\b/;
 
-function writesState(body: string): string | null {
+/** The names a contract declares at its own level, which is where state lives. */
+function stateNames(text: string): Set<string> {
+  const names = new Set<string>();
+  const re = /^\s{4}(?:mapping\s*\([^;]*?\)|[A-Za-z_]\w*(?:\[[^\]]*\])?)\s+(?:(?:public|private|internal|constant|immutable|override)\s+)*([A-Za-z_]\w*)\s*(?:=|;)/gm;
+  for (const m of text.matchAll(re)) names.add(m[1]!);
+  return names;
+}
+
+function writesState(body: string, state: Set<string>): string | null {
   for (const line of body.split("\n")) {
-    if (DECLARES_LOCAL.test(line)) continue;
-    if (WRITES_STATE.test(line) && !/^\s*\/\//.test(line)) return line.trim();
+    if (DECLARES_LOCAL.test(line) || /^\s*\/\//.test(line)) continue;
+    // Both shapes have to name something the contract declares at its own level. A
+    // subscript alone is not enough: `array[index] = currentOwner;` writes a local
+    // memory array, and it put two findings on Safe's read-only getters.
+    const sub = WRITES_SUBSCRIPT.exec(line);
+    if (sub && state.has(sub[1]!)) return line.trim();
+    const plain = WRITES_PLAIN.exec(line);
+    if (plain && state.has(plain[1]!)) return line.trim();
   }
   return null;
 }
@@ -75,7 +106,7 @@ function isOpen(fn: SourceFunction): boolean {
  * writes `contractAddresses[x] = y` is answered by the `view` function that returns
  * `contractAddresses[x]`.
  */
-function readerFor(fns: SourceFunction[], setter: SourceFunction, line: string): SourceFunction | null {
+function readerFor(fns: SourceFunction[], setter: SourceFunction, line: string, state: Set<string>): SourceFunction | null {
   const target = /([A-Za-z_]\w*)\s*\[/.exec(line)?.[1];
   if (!target) return null;
   for (const other of fns) {
@@ -83,7 +114,7 @@ function readerFor(fns: SourceFunction[], setter: SourceFunction, line: string):
     // `visibility` is public/external/internal/private; `view` is state mutability and
     // is a different field. Asking `visibility === "view"` never matched anything, and
     // the reader is recognised by what it does instead: it answers and writes nothing.
-    if (writesState(other.body)) continue;
+    if (writesState(other.body, state)) continue;
     if (!/\breturn\b/.test(other.body)) continue;
     if (!new RegExp(`\\b${target}\\s*\\[`).test(other.body)) continue;
     return other;
@@ -113,6 +144,12 @@ function enumsIn(text: string): Set<string> {
 
 export function probeJOverFiles(files: SourceFile[]): Row[] {
   const rows: Row[] = [];
+  // A probe that returns no row at all is indistinguishable from a probe that was never
+  // wired in, and on an unfamiliar target "no rows" and "clean target" print the same
+  // thing. So the counts are kept and a target with nothing to report says so.
+  let examined = 0;
+  let established = 0;
+  let firstContract = "";
 
   // The enums of the whole target, not of one file: the type a batch setter takes is
   // declared in the interface, and reading it per file left the question unbuildable
@@ -131,6 +168,7 @@ export function probeJOverFiles(files: SourceFile[]): Row[] {
       continue;
     }
 
+    const state = stateNames(file.text);
     const byContract = new Map<string, SourceFunction[]>();
     for (const fn of fns) {
       const key = fn.contract ?? "";
@@ -148,7 +186,10 @@ export function probeJOverFiles(files: SourceFile[]): Row[] {
         ESTABLISHES_AUTHORITY.test(declaration) ||
         contractFns.some((f) => ESTABLISHES_AUTHORITY.test(f.body)) ||
         ESTABLISHES_AUTHORITY.test(file.text.slice(0, 4000));
+      examined += 1;
       if (!establishes) continue;
+      established += 1;
+      if (!firstContract) firstContract = contract;
 
       // Is the authority it established ever consulted?
       const guarded = contractFns.filter((f) => !isOpen(f));
@@ -156,10 +197,10 @@ export function probeJOverFiles(files: SourceFile[]): Row[] {
 
       for (const fn of contractFns) {
         if (!isOpen(fn)) continue;
-        const write = writesState(fn.body);
+        const write = writesState(fn.body, state);
         if (!write) continue;
 
-        const reader = readerFor(contractFns, fn, write);
+        const reader = readerFor(contractFns, fn, write, state);
         const location = `${fn.file}:${fn.line}`;
 
         if (!guardsAnywhere) {
@@ -184,6 +225,33 @@ export function probeJOverFiles(files: SourceFile[]): Row[] {
         });
       }
     }
+  }
+
+  // A probe that returns no row at all is indistinguishable from a probe that was never
+  // wired in. So a target with nothing to report says so, and says which of the two
+  // things it found: no authority anywhere, or an authority that every writer consults.
+  if (rows.length === 0) {
+    rows.push({
+      probe: "J",
+      surface: established === 0 ? `(${examined} contract(s), none establishing an authority)` : `(${established} contract(s), every writer consults the authority)`,
+      verdict: "OK",
+      evidence: [
+        {
+          kind: "source",
+          location: files[0]?.path ?? ".",
+          quote:
+            established === 0
+              ? `${examined} contract(s) examined, none declaring an owner, an admin or a role`
+              : `${established} of ${examined} contract(s) establish an authority, and no state-writing function of theirs is open`,
+        },
+      ],
+      note:
+        examined === 0
+          ? "no Solidity contract was found to examine"
+          : established === 0
+            ? `every one of ${examined} contract(s) was read for an ownership construct and none declares one, so there is no authority for a function to fail to consult${firstContract ? `; the first examined was ${firstContract}` : ""}`
+            : `${established} of ${examined} contract(s) establish an owner, an admin or a role, and every function of theirs that writes state consults it; nothing here is open to a stranger${firstContract ? `; the first examined was ${firstContract}` : ""}`,
+    });
   }
 
   return rows;
