@@ -160,6 +160,21 @@ export function stripComments(text: string): string {
   return out.join("\n");
 }
 
+/**
+ * Whether anyone outside the contract can call this.
+ *
+ * Before Solidity 0.5 a function with no visibility keyword was **public** - that is what
+ * the old default meant, and it is why the wrong-constructor bug worked at all: the
+ * misnamed constructor stayed callable by anyone. The parser reports that as `default`,
+ * and a probe asking for `public` or `external` skipped every function in the pre-0.5
+ * corpus, including Rubixi's `DynamicPyramid` and the Parity wallet library's
+ * `initMultiowned`. Modern Solidity requires an explicit visibility, so `default` only
+ * appears in the code where it means public.
+ */
+export function isExternallyCallable(fn: SourceFunction): boolean {
+  return fn.visibility === "public" || fn.visibility === "external" || fn.visibility === "default";
+}
+
 export function extractFunctions(rawText: string, file: string): SourceFunction[] {
   // Solidity goes through the parser when it can be parsed, because the parse knows
   // things the reader below can only guess at: which contract a function belongs to,
@@ -271,7 +286,14 @@ export function extractFunctions(rawText: string, file: string): SourceFunction[
 
     // Modifiers on the declaration line (Solidity), which run before the body.
     const sigLine = lines[i]!;
-    const mods = sigLine.match(/\b(only[A-Z]\w*|nonReentrant|whenNotPaused|initializer|onlyOwner|onlyRole\s*\([^)]*\))/g);
+    // `only[A-Z]` required a capital after `only`, so `onlyowner` - the spelling used
+    // throughout the pre-0.5 corpus, and in Rubixi, and in the Parity wallet library -
+    // was not recorded as a modifier at all. A contract guarded by `onlyowner` then
+    // looked unguarded, which is the difference between a probe reporting the wrong
+    // constructor bug and staying silent on it.
+    const mods = sigLine.match(
+      /\b(only\w+|non_?reentran\w*|whenNotPaused|initializer|authorized|restricted|requires?Auth\w*)\b/gi,
+    );
     if (mods) {
       for (const mod of mods) {
         guards.push({ kind: "modifier", expression: mod, line: i + 1 });
