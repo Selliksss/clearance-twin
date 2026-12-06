@@ -103,11 +103,16 @@ async function main() {
 
   // 3. the registry, at that block, said what the verdict says it said
   const actual = await walletAt(v.agentId, v.blockNumber);
-  const walletMatches = actual === String(v.payTo).toLowerCase();
+  // `agentWallet` is the name the record carries now; `payTo` is what the two records
+  // written before the rename carry. Both are the same value read the same way, and a
+  // verifier that refused the older ones would be refusing real records for a naming
+  // change, so it reads either.
+  const named = v.agentWallet ?? v.payTo;
+  const walletMatches = actual === String(named).toLowerCase();
   checks.push({
     name: "registry at that block",
     ok: walletMatches,
-    detail: `verdict ${v.payTo} chain ${actual}`,
+    detail: `verdict ${named} chain ${actual}`,
   });
 
   // 4. the contract wrote this, not something imitating it

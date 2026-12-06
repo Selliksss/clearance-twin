@@ -33,6 +33,17 @@ point at.
 |---|---|
 | Gate, Base mainnet | `0x06504d0C215027876f9B87468e7F1CE34389a419` |
 | Live endpoint | `https://gate.95-179-249-64.sslip.io` |
+
+The verdict record a caller gets back carries `agentWallet`: the registry's answer for that
+agent **at the block the payment landed in**, either the address it is paid at or zero once
+withdrawn, alongside the payment it gated (`transactionHash`, `price`) and the block it was
+read at (`blockNumber`). That is the whole point of returning it - a payer re-checks that
+moment later without trusting this server and without re-reading a registry that has since
+changed. `verify.mjs` does exactly that re-check, offline.
+
+The two records in `verdicts/` were written before the field was renamed and carry `payTo`;
+it is the same value read the same way, and `verify.mjs` reads either, because refusing a
+real record over a naming change would be refusing evidence.
 | Registry it reads | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` |
 | Asset | USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
 | Deployed | 2026-12-05 |

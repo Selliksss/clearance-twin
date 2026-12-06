@@ -166,7 +166,12 @@ const server = createServer(async (req, res) => {
 
     const base = {
       agentId: Number(agentId),
-      payTo: wallet,
+      // The registry's answer for this agent at this block: the address it is paid at, or
+      // zero once withdrawn. Named `agentWallet` because that is the name this was
+      // promised under, and the promise is what a stranger reads the record against.
+      // `payTo` said the same thing in the language of the gate rather than of the
+      // registry, which is the one the reader re-checks against.
+      agentWallet: wallet,
       blockNumber: atBlock,
       transactionHash: txHash,
       gate: CONTRACT,
@@ -174,7 +179,16 @@ const server = createServer(async (req, res) => {
       outcome: log ? outcomeFromChain : 3,
       outcomeName: log ? OUTCOMES[outcomeFromChain] : "TransferFailed",
       readAt: new Date().toISOString(),
-      versions: { server: "0.1.0", gate: "0.1.0", registry: IDENTITY_REGISTRY },
+      // What produced this record, as addresses and bytes rather than as a version
+      // string. `0.1.0` was the label out of package.json, which names nothing a reader
+      // can check out: two different builds share it. The gate and the registry are
+      // addresses and cannot drift; the server is pinned by the hash of its own source,
+      // which is what a reader would need to run the same code.
+      versions: {
+        gate: CONTRACT,
+        registry: IDENTITY_REGISTRY,
+        server: createHash("sha256").update(readFileSync(fileURLToPath(import.meta.url))).digest("hex").slice(0, 12),
+      },
     };
 
     // The registry at the payment's block. A zero here is the withdrawal case, and it
