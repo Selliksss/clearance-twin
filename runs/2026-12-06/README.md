@@ -165,6 +165,55 @@ made F report `createFacilitator` in x402, where the "transfer" was
 two hundred lines away in another function. The TypeScript reader finds a function by
 regex and its boundary was wrong. The rule was right and the input was not.
 
+## The other half: a lead becomes a transaction
+
+Every probe ends some rows with "needs the live target". There are thirteen of those
+sentences in `src/`, and until now nothing answered any of them. The vocabulary has
+had room for an evidence kind `tx` since the first commit and no probe had ever
+produced one, because a probe reads files.
+
+`src/live.ts` is the other end of that sentence. It is not a fuzzer - a fuzzer
+searches an input space, and this makes the one call the static read already
+identified as worth making. The static half supplies the contract, the call, the
+arguments and the read that settles it; the run supplies the answer.
+
+```
+B   registerAgent(bool,string) (human)   FINDING
+    tx:0x763754a2ee26054b8f590cd8e94fbf1f320b2e6fc91b3cba6b522d22f7175c63
+    (deployed at 0x5FbDB2315678afecb367f032d93F642f64180aa3,
+     called by 0x70997970C51812dc3A010C7d01b50e0d17dc79C8)
+```
+
+The account that makes the call is anvil's second account: it holds nothing and the
+contract has never seen it. That is the whole point. Calling as the deployer would
+prove nothing, because the deployer is the one account the contract is entitled to
+trust, and a harness that did it would report every access-controlled function as a
+finding.
+
+Three rules, and they are the static half's three rules:
+
+- a target that does not build is `CANNOT_CHECK`, not a finding, and it cites nothing
+  because nothing ran
+- a call that reverts is `CANNOT_CHECK`: the contract refused, which is an answer
+- a `FINDING` means the target's own surface returned the value a stranger supplied,
+  and it carries the transaction hash it happened in
+
+**The negative control is the test that matters.** `examples/live-negative` declares
+the same self-descriptive boolean and reads back the very field it was written to, so
+the static read cannot tell it from the fixture and Probe B asks the same question
+about both. Its reader then combines the declared value with something the contract
+observed for itself, and an account with no code answers `false` however it declared
+itself. The run comes back `OK`. Without that case a live half that always reported a
+finding would pass every other test in the file.
+
+**What it cannot do yet.** Only a boolean marker, because the run compares what the
+contract answered against what it was given and `1` appears inside `10`, `100` and
+`0x1` - a marker of `1` would report a finding wherever the read happened to contain
+the digit, which is the false-positive class the whole harness exists to refuse. Only
+Solidity, because only Solidity has a parser and a compiler here. Only a target that
+builds, which is most of them and not all. And only a contract with a no-argument
+constructor.
+
 ## What survived
 
 One finding, on `safe-smart-account`, from Probe I: a signature is recovered and

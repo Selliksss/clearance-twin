@@ -223,6 +223,23 @@ reader that cannot see inheritance cannot be trusted to report a missing guard.
 classes. Targets with no machine-readable surface. Anything requiring the ability to
 sign with a key the operator does not hold.
 
+**The live half, and what it does not cover.** §2 lists `tx:<hash>` as an evidence
+kind and §5 shows it in the output, and until `src/live.ts` existed no probe produced
+one: the vocabulary described a capability the harness did not have. It has it now, for
+one shape. When a probe finds a parameter a caller supplies and a reader that hands
+that value back, the probe phrases the question it cannot answer as a contract, a
+call, and a read, and the live half deploys the target to a chain on this machine,
+calls it as an account the contract has never seen, and reports what came back and the
+transaction it came back in.
+
+Three limits are stated here rather than discovered later. **Only a boolean marker**:
+the run compares what the contract answered against what it was given, and a numeric
+marker of `1` appears inside `10`, `100` and `0x1`, so it would report a finding
+wherever the read happened to contain the digit - the false-positive class §2 exists to
+refuse. **Only Solidity**: it is the only language here with both a parser and a
+compiler. **Only a target that builds**, with a no-argument constructor; a target that
+does not compile is `CANNOT_CHECK` and cites nothing, because nothing ran.
+
 **The honest limit.** The engine may generalise poorly. A tool that finds the gap in
 the contracts it was built against and nowhere else is a demo, not a product. The gate
 for this is stated in `PLAN.md` and it is run on a target the author has never seen.
