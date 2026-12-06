@@ -9,7 +9,7 @@
  * move, and is missing on the path where it does.
  */
 import type { Evidence, Row } from "./types.ts";
-import { extractFunctions, guardMentions, type Guard, type SourceFunction } from "./source.ts";
+import { extractFunctions, guardMentions, isExternallyCallable, type Guard, type SourceFunction } from "./source.ts";
 
 /** Words that mean a function moves value. */
 const MOVES_VALUE = /\b(transfer|send|pay|payout|withdraw|refund|release|settle|claim|mint|burn|swap|debit|credit)\b/i;
@@ -124,7 +124,16 @@ function guardsOn(f: SourceFunction, param: string) {
  * parameter is a validity check, which is a different question, and treating the
  * two as the same is what made `mint` look like a defect.
  */
-const CALLER = /\bmsg\.sender\b|\b_msgSender\s*\(\s*\)|\btx\.origin\b|\b_sender\s*\(\s*\)/;
+/**
+ * A guard that constrains the caller.
+ *
+ * `msg.value` belongs here. `require(msg.value == amount + fee, "underpaid")` is a
+ * constraint on whoever is calling - it says what the caller has to put in before the
+ * operation proceeds - and reading only `msg.sender` made `settle` look unguarded beside
+ * its twin `payout` and reported it as a defect on a function that cannot be called
+ * without paying. A check on what the caller sends is a check on the caller.
+ */
+const CALLER = /\bmsg\.sender\b|\bmsg\.value\b|\b_msgSender\s*\(\s*\)|\btx\.origin\b|\b_sender\s*\(\s*\)/;
 
 function guardsOnCaller(f: SourceFunction, param: string) {
   return guardsOn(f, param).filter((g) => CALLER.test(g.expression));
@@ -143,6 +152,42 @@ function guardsOnCaller(f: SourceFunction, param: string) {
  * and a self-recursive function would otherwise loop forever. Two levels covers
  * the wrapper shape, which is the one that occurs.
  */
+/** The callee's parameters that this call site passes `msg.sender` into. */
+function boundToCaller(caller: SourceFunction, callee: SourceFunction): Array<[string, string]> {
+  const call = new RegExp(`\\b${callee.name}\\s*\\(([^)]*)\\)`).exec(caller.body);
+  if (!call) return [];
+  const args = (call[1] ?? "").split(",").map((a) => a.trim());
+  const out: Array<[string, string]> = [];
+  for (let i = 0; i < callee.params.length && i < args.length; i++) {
+    if (/^msg\.sender$|^_msgSender\s*\(\s*\)$/.test(args[i]!)) out.push([callee.params[i]!, args[i]!]);
+  }
+  return out;
+}
+
+/**
+ * Rewrite a guard's text so the caller is visible in it.
+ *
+ * `transfer(address _to, uint256 _value)` is `_transfer(msg.sender, _to, _value)`, and
+ * `_transfer`'s `require(balanceOf[_from] >= _value)` checks the caller's own balance.
+ * `_from` is not the name the outer function was asked about and the expression never
+ * says `msg.sender`, so the guard was found and then thrown away by the caller filter -
+ * a plain ERC20 `transfer` reported as an unguarded sibling of `transferFrom`, on every
+ * token, on every run. Substituting the bound name is not a heuristic: at that call site
+ * the parameter *is* the caller.
+ */
+function bindCaller(guards: Guard[], caller: SourceFunction, callee: SourceFunction): Guard[] {
+  const bound = boundToCaller(caller, callee);
+  if (bound.length === 0) return guards;
+  return guards.map((g) => {
+    let expression = g.expression;
+    for (const [name] of bound) {
+      const word = new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g");
+      expression = expression.replace(word, "msg.sender");
+    }
+    return { ...g, expression };
+  });
+}
+
 function guardsReached(f: SourceFunction, param: string, all: SourceFunction[], depth = 2): Guard[] {
   const direct = guardsOn(f, param);
   if (direct.length > 0 || depth === 0) return direct;
@@ -162,7 +207,12 @@ function guardsReached(f: SourceFunction, param: string, all: SourceFunction[], 
     if (!called.has(callee.name)) continue;
     if (callee.name === f.name) continue;
     const deeper = guardsReached(callee, param, all, depth - 1);
-    if (deeper.length > 0) return deeper;
+    if (deeper.length > 0) return bindCaller(deeper, f, callee);
+
+    for (const [bound] of boundToCaller(f, callee)) {
+      const inner = guardsReached(callee, bound, all, depth - 1);
+      if (inner.length > 0) return bindCaller(inner, f, callee);
+    }
   }
   return [];
 }
@@ -351,6 +401,27 @@ export function probeACode(fns: SourceFunction[]): Row[] {
           verdict: "CANNOT_CHECK",
           evidence: [],
           note: `${bare.signature} does not guard ${param} where ${guards[0]!.signature} does, but neither side moves value, so the impact is not established`,
+        });
+        continue;
+      }
+
+      // An `internal` or `private` function is not a surface. Nobody outside can call
+      // it, so the guard belongs to whichever external function calls it - on x402,
+      // `_executeRefund` is internal and `refund` checks `config` before calling it, and
+      // reporting the helper as a defect is a false positive on code that guards.
+      if (!isExternallyCallable(bare)) {
+        rows.push({
+          probe: "A",
+          surface: `${bare.signature} (${param})`,
+          verdict: "CANNOT_CHECK",
+          evidence: [
+            {
+              kind: "source",
+              location: `${bare.file}:${bare.line}`,
+              quote: `${bare.signature} - no guard on ${param}, and ${bare.visibility}`,
+            },
+          ],
+          note: `${bare.signature} does not guard ${param} where ${guards[0]!.signature} does, but it is ${bare.visibility} and nothing outside the contract can reach it, so the guard belongs to whichever external function calls it`,
         });
         continue;
       }
