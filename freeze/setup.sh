@@ -56,6 +56,26 @@ if [ "$MODE" = "base" ]; then
     exit 1
   fi
   echo "chain:    $CHAIN_ID (Base fork at $FORK_BLOCK)"
+
+  # Anvil's default accounts cannot be the agent on Base, and neither can any other anvil
+  # account. All six carry the *same* EIP-7702 delegation on Base mainnet - `cast code`
+  # returns `0xef01008a67b5020ee254ef48e3b6a04927f39baf7e408a`, a delegation designator,
+  # so the account has code. USDC's transferWithAuthorization refuses an authorization from
+  # such an account with "FiatTokenV2: invalid signature" - the exact message a wrong
+  # signature gets, which sends you looking at your EIP-712 domain for an hour. The domain
+  # is fine. The account is a contract.
+  #
+  # So the agent key is derived from a string that is not anvil's, and the address is
+  # checked for code rather than assumed to be clean.
+  BASE_AGENT_KEY=$(cast keccak "clearance-freeze-base-agent")
+  BASE_AGENT=$(cast wallet address --private-key "$BASE_AGENT_KEY")
+  AGENT_CODE=$(cast code --rpc-url "$RPC" "$BASE_AGENT")
+  if [ "$AGENT_CODE" != "0x" ] && [ -n "$AGENT_CODE" ]; then
+    echo "the base agent $BASE_AGENT has code; it cannot sign an EIP-3009 authorization" >&2
+    exit 1
+  fi
+  AGENT="$BASE_AGENT"
+  echo "agent:    $AGENT (not an anvil account, no EIP-7702 delegation)"
 else
   if ! cast chain-id --rpc-url "$RPC" >/dev/null 2>&1; then
     echo "starting anvil..."
@@ -90,9 +110,9 @@ else
     "$TOKEN" 'mint(address,uint256)' "$AGENT" 100000000 >/dev/null
 fi
 
-python3 - "$TOKEN" "$AGENT" "$OPERATOR" "$MODE" "${FORK_BLOCK:-}" "$GATE" <<'PY'
+python3 - "$TOKEN" "$AGENT" "$OPERATOR" "$MODE" "${FORK_BLOCK:-}" "$GATE" "${BASE_AGENT_KEY:-}" <<'PY'
 import json, sys
-token, agent, operator, mode, fork_block, gate = sys.argv[1:7]
+token, agent, operator, mode, fork_block, gate, base_agent_key = sys.argv[1:8]
 record = {
     "chainId": 8453 if mode == "base" else 31337,
     "mode": mode,
@@ -121,6 +141,10 @@ if mode == "base":
                               capture_output=True, text=True).stdout.strip().strip('"')
     record["usdcName"] = call("name()(string)")
     record["usdcVersion"] = call("version()(string)")
+    # A throwaway key for a throwaway chain. It is on a local fork, it holds nothing, and
+    # the case cannot run without it: anvil's own accounts are delegated on Base and USDC
+    # will not accept an authorization from them.
+    record["agentKey"] = base_agent_key
 json.dump(record, open("records/setup.json", "w"), indent=2)
 open("records/setup.json", "a").write("\n")
 PY

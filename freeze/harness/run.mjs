@@ -95,8 +95,13 @@ const chain = defineChain({
   rpcUrls: { default: { http: setup.rpc } },
 });
 
-// The agent's key. anvil's second account; it holds the minted units and no value.
-const AGENT_KEY = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d";
+// The agent's key.
+//
+// Local mode uses anvil's second account. Base mode must not: every anvil default account
+// carries an EIP-7702 delegation on Base, so it has code, and USDC's
+// transferWithAuthorization refuses an authorization from it with "invalid signature" -
+// the same message a genuinely wrong signature produces. setup.json carries the key to use.
+const AGENT_KEY = setup.agentKey ?? "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d";
 const agentAccount = privateKeyToAccount(AGENT_KEY);
 const publicClient = createPublicClient({ chain, transport: viemHttp(setup.rpc) });
 

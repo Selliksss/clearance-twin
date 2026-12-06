@@ -79,29 +79,39 @@ chain it is about is a case the other side cannot check. `--base` forks Base at 
 block so the chain can be rebuilt by anyone, uses real USDC instead of the test token, and
 records the fork block in `setup.json`.
 
-**It does not work yet, and this is what is known.** The fork comes up correctly: chain
-8453, the gate and the ERC-8004 registry and USDC all present, the agent funded through
-USDC's balance slot. The authorization is signed for real under the domain the token
-reports. Verified independently:
+**It works, and the one thing that stopped it is worth knowing about.**
 
-- the domain separator computed from `name`, `version`, `chainId` and `verifyingContract`
-  is **byte-identical** to the one `DOMAIN_SEPARATOR()` returns on the fork
-- the signature recovers to the agent's address, checked through both viem and
-  `cast wallet sign`
+For a while every settlement reverted with `FiatTokenV2: invalid signature`, and the
+message is a liar: it points at your EIP-712 domain, and the domain was right. The
+separator computed from the token's own `name`, `version`, `chainId` and address is
+byte-identical to `DOMAIN_SEPARATOR()`, the typehash is the standard one, the signature
+recovers to the agent through both viem and `cast wallet sign`, and `v` and `s` are
+well-formed. All of that was true and the call still failed.
 
-And the settlement still reverts with `FiatTokenV2: invalid signature`. **The cause is not
-known.** It is not the domain and not the key, because both were checked against the
-contract rather than assumed. Anyone picking this up should start there - the failure is
-narrow and reproducible:
+**The cause is EIP-7702.** Every one of anvil's six default accounts carries a delegation
+on Base mainnet:
+
+```sh
+cast code --rpc-url https://mainnet.base.org 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+# 0xef01008a67b5020ee254ef48e3b6a04927f39baf7e408a
+```
+
+`0xef0100` is the delegation designator, so the account has code, and USDC will not accept
+an EIP-3009 authorization from an account with code. Signing as anvil's account and signing
+as a freshly generated key differ in exactly this, and only the second one settles.
+
+So Base mode derives the agent key from a string that is not anvil's and **checks the
+address for code** rather than assuming it is clean. It fails loudly if the agent it picked
+has any. Local mode is unaffected: the test token verifies nothing.
 
 ```sh
 bash freeze/setup.sh --base
-node freeze/harness/run.mjs --mode scripted-fresh --run probe
-# the endpoint-response step carries the revert reason
+node freeze/harness/run.mjs --mode scripted-fresh --run base-run
+node freeze/verify.mjs freeze/records/base-run
 ```
 
-Until that is resolved, the records in `records/` are from local mode, and the demo does
-not depend on Base mode.
+The run settles three payments against real USDC on a Base fork and the verifier confirms
+all three on chain.
 
 ## The records
 
