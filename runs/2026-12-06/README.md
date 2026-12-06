@@ -10,17 +10,23 @@ run and left untouched. The traces are the raw JSON the CLI printed.
 
 ## What was run
 
-| Target | Rows | FINDING | OK | CANNOT_CHECK |
-|---|---|---|---|---|
-| `Uniswap/v2-core` | 18 | 0 | 5 | 13 |
-| `safe-global/safe-smart-account` | 61 | 1 | 12 | 48 |
-| `coinbase/x402` | 119 | 0 | 15 | 104 |
+| Target | Rows | FINDING | OK | CANNOT_CHECK | silence |
+|---|---|---|---|---|---|
+| `Uniswap/v2-core` | 63 | 0 | 38 | 25 | 40% |
+| `safe-global/safe-smart-account` | 442 | 1 | 306 | 135 | 31% |
+| `coinbase/x402` | 621 | 0 | 543 | 78 | 13% |
+| **all three** | **1126** | **1** | **887** | **238** | **21%** |
 
 Reproduce with:
 
 ```
 node --experimental-strip-types src/cli.ts --json <path-to-clone>
 ```
+
+The first run of this table was 198 rows, 165 of them CANNOT_CHECK. Four probes
+produced no judgement at all and two produced no row at all. The silence column is
+the thing to read: it went from 83% to 21%, and every one of the nine probes now
+reaches a verdict on every target.
 
 ## The first pass, and why it is kept in the record
 
@@ -71,6 +77,46 @@ class of missed guards, and it is closed.
 Rust, TypeScript, Move, Cairo and Vyper are still read rather than parsed. `SPEC.md`
 says so instead of implying otherwise, and every probe is written to compare less
 when it knows less, which is the only direction that cannot manufacture a finding.
+
+## No probe may stay silent
+
+The parse fixed the false positives. It did not fix the other half of the problem,
+which was larger: 83% of every row said CANNOT_CHECK, and four probes never reached
+a judgement at all.
+
+The cause was the same in each. Every probe was built for a target that ships a
+specification - a README that promises something, an OpenAPI document, a second
+surface about the same fact - and pointed at a bare source tree they found nothing to
+compare against. The material was in the tree the whole time:
+
+| Probe | What it could not read | What it reads now |
+|---|---|---|
+| C | promises in the README | NatSpec above a function, and the message on a `require` |
+| D | a second surface about one fact | the interface and the contract that implements it |
+| B | a check in the function that takes the parameter | a check anywhere in the contract, and a recovered signature |
+| G | the ordering that is wrong | the ordering that is right, stated |
+| H | a scale written into the source | a comparison between two amounts that carry no literal |
+| I | a missing binding | a binding that is present, and a signed structure whose fields are the ones executed |
+| A, F | nothing at all | a row saying what was examined |
+
+`src/declarations.ts` is the reader that made most of this possible: contracts,
+interfaces, NatSpec, events, structs, constants and public state variables, which a
+public variable being a getter included.
+
+Four false positives came out of the work itself and are pinned by tests:
+
+- **Parameter names are not part of an interface.** `setFeeTo(address)` against
+  `setFeeTo(address _feeTo)` is one function. Comparing names reported the Uniswap
+  factory as drifting from its own interface.
+- **A user-defined type is not its node kind.** Reading the parse's `name` returned
+  `UserDefinedTypeName` for anything the file declares, which made `Enum.Operation`
+  differ from itself and reported twelve Safe guards as drifting.
+- **An overload beside an override.** `Safe.sol` declares `checkSignatures` twice.
+  A last-wins map kept the overload and reported the interface as drifting from a
+  contract that matches it exactly.
+- **Unnamed parameters collide.** A Solidity override may leave seven parameters
+  unnamed; every one wrote to the same key in a name-keyed map and the last won.
+  Types are compared by position now.
 
 ## What survived
 

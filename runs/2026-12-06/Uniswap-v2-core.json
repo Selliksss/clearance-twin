@@ -9,17 +9,30 @@
   ],
   "rows": [
     {
+      "probe": "A",
+      "surface": "(90 function(s), 14 moving value)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:24",
+          "quote": "90 function(s) examined, 14 of them moving value, starting at "
+        }
+      ],
+      "note": "every function that moves value was compared against the others that move value in the same contract, and no pair was found where one side checks who the payee is and the other does not. 1 payee(s) resolved"
+    },
+    {
       "probe": "B",
       "surface": "_approve(address,address,uint) (owner)",
-      "verdict": "CANNOT_CHECK",
+      "verdict": "OK",
       "evidence": [
         {
           "kind": "source",
           "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:52",
-          "quote": "_approve takes owner and applies no guard to it"
+          "quote": "_approve takes owner"
         }
       ],
-      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+      "note": "owner is supplied by the caller here, but the contract does not treat it as a claim: permit guards it at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:91"
     },
     {
       "probe": "B",
@@ -37,89 +50,549 @@
     {
       "probe": "B",
       "surface": "nonces(address) (owner)",
-      "verdict": "CANNOT_CHECK",
+      "verdict": "OK",
       "evidence": [
         {
           "kind": "source",
           "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2ERC20.sol:20",
-          "quote": "nonces takes owner and applies no guard to it"
+          "quote": "nonces takes owner"
         }
       ],
-      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+      "note": "owner is supplied by the caller here, but the contract does not treat it as a claim: permit recovers a signature over it at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2ERC20.sol:22"
     },
     {
       "probe": "B",
       "surface": "permit(address,address,uint,uint,uint8,bytes32,bytes32) (owner)",
-      "verdict": "CANNOT_CHECK",
+      "verdict": "OK",
       "evidence": [
         {
           "kind": "source",
           "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2ERC20.sol:22",
-          "quote": "permit takes owner and applies no guard to it"
+          "quote": "permit takes owner"
         }
       ],
-      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+      "note": "owner is supplied by the caller here, but the contract does not treat it as a claim: permit recovers a signature over it at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2ERC20.sol:22"
     },
     {
       "probe": "B",
       "surface": "nonces(address) (owner)",
-      "verdict": "CANNOT_CHECK",
+      "verdict": "OK",
       "evidence": [
         {
           "kind": "source",
           "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:20",
-          "quote": "nonces takes owner and applies no guard to it"
+          "quote": "nonces takes owner"
         }
       ],
-      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+      "note": "owner is supplied by the caller here, but the contract does not treat it as a claim: permit recovers a signature over it at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:22"
     },
     {
       "probe": "B",
       "surface": "permit(address,address,uint,uint,uint8,bytes32,bytes32) (owner)",
-      "verdict": "CANNOT_CHECK",
+      "verdict": "OK",
       "evidence": [
         {
           "kind": "source",
           "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:22",
-          "quote": "permit takes owner and applies no guard to it"
+          "quote": "permit takes owner"
         }
       ],
-      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+      "note": "owner is supplied by the caller here, but the contract does not treat it as a claim: permit recovers a signature over it at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:22"
     },
     {
       "probe": "C",
-      "surface": "(1 prose file(s))",
+      "surface": "natspec: PERMIT_TYPEHASH keccak256(\"Permit(address owner,address spender,uint25",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:18 (stateVariable PERMIT_TYPEHASH)",
+          "quote": "keccak256(\"Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)\");"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:18 (stateVariable PERMIT_TYPEHASH) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:82. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: initialize called once by the factory at time of deployment",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:66 (function initialize)",
+          "quote": "called once by the factory at time of deployment"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:66 (function initialize) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:82. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: _update update reserves and, on the first call per block, price accumu",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:73 (function _update)",
+          "quote": "update reserves and, on the first call per block, price accumulators"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:73 (function _update) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:82. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: _mintFee if fee is on, mint liquidity equivalent to 1/6th of the growt",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:89 (function _mintFee)",
+          "quote": "if fee is on, mint liquidity equivalent to 1/6th of the growth in sqrt(k)"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:89 (function _mintFee) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:41. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: mint this low-level function should be called from a contract which pe",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:110 (function mint)",
+          "quote": "this low-level function should be called from a contract which performs important safety checks"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:110 (function mint) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:110. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: burn this low-level function should be called from a contract which pe",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:134 (function burn)",
+          "quote": "this low-level function should be called from a contract which performs important safety checks"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:134 (function burn) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:134. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: swap this low-level function should be called from a contract which pe",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:159 (function swap)",
+          "quote": "this low-level function should be called from a contract which performs important safety checks"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:159 (function swap) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:159. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: skim force balances to match reserves",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:190 (function skim)",
+          "quote": "force balances to match reserves"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:190 (function skim) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:190. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: sync force reserves to match balances",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:198 (function sync)",
+          "quote": "force reserves to match balances"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:198 (function sync) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:198. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: Math a library for performing various math operations",
       "verdict": "CANNOT_CHECK",
-      "evidence": [],
-      "note": "no sentence in the documentation made a checkable promise about behaviour, so there is no published rule to test"
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/Math.sol:5 (library Math)",
+          "quote": "a library for performing various math operations"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/Math.sol:5 (library Math) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: sqrt babylonian method (https://en.wikipedia.org/wiki/Methods_of_compu",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/Math.sol:11 (function sqrt)",
+          "quote": "babylonian method (https://en.wikipedia.org/wiki/Methods_of_computing_square_roots#Babylonian_method)"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/Math.sol:11 (function sqrt) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: SafeMath a library for performing overflow-safe math, courtesy of Dapp",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/SafeMath.sol:5 (library SafeMath)",
+          "quote": "a library for performing overflow-safe math, courtesy of DappHub (https://github.com/dapphub/ds-math)"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/SafeMath.sol:5 (library SafeMath) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:44. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: UQ112x112 range: [0, 2**112 - 1]",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/UQ112x112.sol:8 (library UQ112x112)",
+          "quote": "range: [0, 2**112 - 1]"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/UQ112x112.sol:8 (library UQ112x112) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: encode encode a uint112 as a UQ112x112",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/UQ112x112.sol:12 (function encode)",
+          "quote": "encode a uint112 as a UQ112x112"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/UQ112x112.sol:12 (function encode) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "natspec: uqdiv divide a UQ112x112 by a uint112, returning a UQ112x112",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/UQ112x112.sol:17 (function uqdiv)",
+          "quote": "divide a UQ112x112 by a uint112, returning a UQ112x112"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/UQ112x112.sol:17 (function uqdiv) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: EXPIRED",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:82 (permit)",
+          "quote": "UniswapV2: EXPIRED"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:82 (permit) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: INVALID_SIGNATURE",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:91 (permit)",
+          "quote": "UniswapV2: INVALID_SIGNATURE"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:91 (permit) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: IDENTICAL_ADDRESSES",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:24 (createPair)",
+          "quote": "UniswapV2: IDENTICAL_ADDRESSES"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:24 (createPair) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: ZERO_ADDRESS",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:26 (createPair)",
+          "quote": "UniswapV2: ZERO_ADDRESS"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:26 (createPair) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: PAIR_EXISTS",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:27 (createPair)",
+          "quote": "UniswapV2: PAIR_EXISTS"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:27 (createPair) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: FORBIDDEN",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:41 (setFeeTo)",
+          "quote": "UniswapV2: FORBIDDEN"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:41 (setFeeTo) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: TRANSFER_FAILED",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:46 (_safeTransfer)",
+          "quote": "UniswapV2: TRANSFER_FAILED"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:46 (_safeTransfer) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: OVERFLOW",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:74 (_update)",
+          "quote": "UniswapV2: OVERFLOW"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:74 (_update) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: INSUFFICIENT_LIQUIDITY_MINTED",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:125 (mint)",
+          "quote": "UniswapV2: INSUFFICIENT_LIQUIDITY_MINTED"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:125 (mint) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: LOCKED",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:32 (mint)",
+          "quote": "UniswapV2: LOCKED"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:32 (mint) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:32. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: INSUFFICIENT_LIQUIDITY_BURNED",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:146 (burn)",
+          "quote": "UniswapV2: INSUFFICIENT_LIQUIDITY_BURNED"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:146 (burn) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: INSUFFICIENT_OUTPUT_AMOUNT",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:160 (swap)",
+          "quote": "UniswapV2: INSUFFICIENT_OUTPUT_AMOUNT"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:160 (swap) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: INSUFFICIENT_LIQUIDITY",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:162 (swap)",
+          "quote": "UniswapV2: INSUFFICIENT_LIQUIDITY"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:162 (swap) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: INVALID_TO",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:169 (swap)",
+          "quote": "UniswapV2: INVALID_TO"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:169 (swap) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: INSUFFICIENT_INPUT_AMOUNT",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:178 (swap)",
+          "quote": "UniswapV2: INSUFFICIENT_INPUT_AMOUNT"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:178 (swap) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: UniswapV2: K",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:182 (swap)",
+          "quote": "UniswapV2: K"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:182 (swap) and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "message: ds-math-add-overflow",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/SafeMath.sol:7 (add)",
+          "quote": "ds-math-add-overflow"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/SafeMath.sol:7 (add) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:91. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "message: ds-math-sub-underflow",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/SafeMath.sol:11 (sub)",
+          "quote": "ds-math-sub-underflow"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/SafeMath.sol:11 (sub) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/SafeMath.sol:10. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
+    },
+    {
+      "probe": "C",
+      "surface": "message: ds-math-mul-overflow",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/SafeMath.sol:15 (mul)",
+          "quote": "ds-math-mul-overflow"
+        }
+      ],
+      "note": "stated at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/SafeMath.sol:15 (mul) and checked at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/libraries/SafeMath.sol:14. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read"
     },
     {
       "probe": "D",
-      "surface": "mint (2 signatures)",
-      "verdict": "CANNOT_CHECK",
-      "evidence": [],
-      "note": "_mint at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:40; mint at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:110; mint at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:45 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+      "surface": "UniswapV2ERC20 implements IERC20 (9 function(s))",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IERC20.sol:3",
+          "quote": "UniswapV2ERC20 is IERC20"
+        }
+      ],
+      "note": "every function the interface declares is declared with the same parameter types in the contract that implements it, across 9 function(s), with 2 additional overload(s) that are not part of the interface"
     },
     {
       "probe": "D",
-      "surface": "burn (2 signatures)",
-      "verdict": "CANNOT_CHECK",
-      "evidence": [],
-      "note": "_burn at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:46; burn at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:134; burn at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:46 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+      "surface": "UniswapV2ERC20 implements IUniswapV2ERC20 (13 function(s))",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2ERC20.sol:3",
+          "quote": "UniswapV2ERC20 is IUniswapV2ERC20"
+        }
+      ],
+      "note": "every function the interface declares is declared with the same parameter types in the contract that implements it, across 13 function(s), with 3 additional overload(s) that are not part of the interface"
     },
     {
       "probe": "D",
-      "surface": "approve (2 signatures)",
-      "verdict": "CANNOT_CHECK",
-      "evidence": [],
-      "note": "_approve at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:52; approve at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:63; approve at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IERC20.sol:14; approve at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2ERC20.sol:14; approve at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:14 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+      "surface": "UniswapV2Factory implements IUniswapV2Factory (8 function(s))",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Factory.sol:3",
+          "quote": "UniswapV2Factory is IUniswapV2Factory"
+        }
+      ],
+      "note": "every function the interface declares is declared with the same parameter types in the contract that implements it, across 8 function(s), with 2 additional overload(s) that are not part of the interface"
     },
     {
       "probe": "D",
-      "surface": "transfer (2 signatures)",
+      "surface": "UniswapV2ERC20 declares some of IUniswapV2Pair",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "_transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:57; transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:68; transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IERC20.sol:15; transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2ERC20.sol:15; transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:15 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+      "note": "UniswapV2ERC20 at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:6 declares 13 of the 27 functions in IUniswapV2Pair. It is not the implementation of it, so the two are not compared: an overload and a drift look the same from here"
+    },
+    {
+      "probe": "D",
+      "surface": "UniswapV2Pair declares some of IUniswapV2Pair",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "UniswapV2Pair at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:11 declares 14 of the 27 functions in IUniswapV2Pair. It is not the implementation of it, so the two are not compared: an overload and a drift look the same from here"
     },
     {
       "probe": "E",
@@ -202,11 +675,141 @@
       "note": "2 of 6 fields are derived by the contract, so the record carries something the caller did not write"
     },
     {
+      "probe": "F",
+      "surface": "(25 guard(s) across 90 function(s))",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:24",
+          "quote": "25 guard(s) across 90 function(s) examined, starting at "
+        }
+      ],
+      "note": "every guard in this target was examined for an input on which it refuses, and none was found whose condition is true for every input, written after the value has already left, or reachable only where the operation has already failed. Whether each one fires on every path still needs the deployment"
+    },
+    {
+      "probe": "G",
+      "surface": "_safeTransfer(address,address,uint) (calls out, writes no state)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:45",
+          "quote": "(bool success, bytes memory data) = token.call(abi.encodeWithSelector(SELECTOR, to, value));"
+        }
+      ],
+      "note": "this function calls out and writes no state of its own, so there is nothing a re-entrant caller could read half-written"
+    },
+    {
+      "probe": "H",
+      "surface": "transferFrom(address,address,uint) (compares money values)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:73",
+          "quote": "transferFrom"
+        }
+      ],
+      "note": "this function compares money values and no line in it writes a scale into the source, so the two sides are in the same unit as far as a static read can see"
+    },
+    {
+      "probe": "H",
+      "surface": "permit(address,address,uint,uint,uint8,bytes32,bytes32) (compares money values)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:81",
+          "quote": "permit"
+        }
+      ],
+      "note": "this function compares money values and no line in it writes a scale into the source, so the two sides are in the same unit as far as a static read can see"
+    },
+    {
+      "probe": "H",
+      "surface": "_safeTransfer(address,address,uint) (compares money values)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:44",
+          "quote": "_safeTransfer"
+        }
+      ],
+      "note": "this function compares money values and no line in it writes a scale into the source, so the two sides are in the same unit as far as a static read can see"
+    },
+    {
+      "probe": "H",
+      "surface": "mint(address) (compares money values)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:110",
+          "quote": "mint"
+        }
+      ],
+      "note": "this function compares money values and no line in it writes a scale into the source, so the two sides are in the same unit as far as a static read can see"
+    },
+    {
+      "probe": "H",
+      "surface": "swap(uint,uint,address,bytes) (compares money values)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:159",
+          "quote": "swap"
+        }
+      ],
+      "note": "this function compares money values and no line in it writes a scale into the source, so the two sides are in the same unit as far as a static read can see"
+    },
+    {
       "probe": "I",
       "surface": "permit(address,address,uint,uint,uint8,bytes32,bytes32) (hashes a structure)",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:81 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:81 builds a digest from a structure that is not declared in the files read; whether the values that execute are derived from the same structure cannot be told from here"
+    },
+    {
+      "probe": "I",
+      "surface": "signature bound to a chain",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:81",
+          "quote": "permit recovers a signature"
+        }
+      ],
+      "note": "a signature is recovered in this target and the target mentions a chain, so the same signature is not valid on another chain"
+    },
+    {
+      "probe": "I",
+      "surface": "signature bound to a nonce",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:81",
+          "quote": "permit recovers a signature"
+        }
+      ],
+      "note": "a signature is recovered in this target and the target mentions a nonce, so the same signature is not valid more than once"
+    },
+    {
+      "probe": "I",
+      "surface": "signature bound to a deadline",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:81",
+          "quote": "permit recovers a signature"
+        }
+      ],
+      "note": "a signature is recovered in this target and the target mentions a deadline, so the same signature is not valid indefinitely"
     }
   ],
   "dropped": []
