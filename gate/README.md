@@ -41,9 +41,10 @@ read at (`blockNumber`). That is the whole point of returning it - a payer re-ch
 moment later without trusting this server and without re-reading a registry that has since
 changed. `verify.mjs` does exactly that re-check, offline.
 
-The two records in `verdicts/` were written before the field was renamed and carry `payTo`;
-it is the same value read the same way, and `verify.mjs` reads either, because refusing a
-real record over a naming change would be refusing evidence.
+Both records in `verdicts/` carry `agentWallet` and name the server that wrote them by the
+hash of its source, so the code that produced a verdict can be checked out rather than
+guessed at. `verify.mjs` also reads a `payTo` field, because two earlier records carried
+that name and refusing a real record over a naming change would be refusing evidence.
 
 ### The withdrawal
 
@@ -67,19 +68,20 @@ cast call --rpc-url https://mainnet.base.org 0x06504d0C215027876f9B87468e7F1CE34
 cast call --rpc-url https://mainnet.base.org 0x06504d0C215027876f9B87468e7F1CE34389a419 'walletOf(uint256)(address)' 3
 ```
 
-## The live refusal, on mainnet
+## The two live records, on mainnet
 
 ```
-transaction  0x7f83b82df534b75e67691cf912336b6da6168e11bd2d944198c7e8a10798aced
-block        66235504
-agent        3   (the registry names no wallet for it)
-outcome      WalletCleared
+acceptance  0xd2ed977092d114dc5b02a7db44ac660a3f457ecbe8e299c6397cbe9e611f1d98
+            block 66911968   agent 1   Accepted
+refusal     0x64180e98aa43efcb643aeca17a9cb2dc451457d250ea3b58d869eaad81b33441
+            block 66912053   agent 3   WalletCleared
 ```
 
-Reproduce it:
+Reproduce either:
 
 ```sh
-node gate/verify.mjs gate/verdicts/live-refusal-agent3.json
+node gate/verify.mjs gate/verdicts/0xd2ed977092d114dc5b02a7db44ac660a3f457ecbe8e299c6397cbe9e611f1d98-1-66911968.json
+node gate/verify.mjs gate/verdicts/0x64180e98aa43efcb643aeca17a9cb2dc451457d250ea3b58d869eaad81b33441-3-66912053.json
 ```
 
 The verifier contacts the chain and nothing else. It checks the record's hash, the

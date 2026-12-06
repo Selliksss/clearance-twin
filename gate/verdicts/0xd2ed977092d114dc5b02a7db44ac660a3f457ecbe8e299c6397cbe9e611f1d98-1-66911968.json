@@ -1,0 +1,19 @@
+{
+  "verdictHash": "975f98ae482473e26338580b67347b1ae6b9b474ad046b8003eeb62cde6e34da",
+  "verdict": {
+    "agentId": 1,
+    "agentWallet": "0x89e9e1ab11dd1b138b1dce6d6a4a0926aafd5029",
+    "blockNumber": "66911968",
+    "transactionHash": "0xd2ed977092d114dc5b02a7db44ac660a3f457ecbe8e299c6397cbe9e611f1d98",
+    "gate": "0x06504d0C215027876f9B87468e7F1CE34389a419",
+    "price": 0.01,
+    "outcome": 0,
+    "outcomeName": "Accepted",
+    "readAt": "2026-12-06T15:59:38.689Z",
+    "versions": {
+      "gate": "0x06504d0C215027876f9B87468e7F1CE34389a419",
+      "registry": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+      "server": "b74b01d6cee7"
+    }
+  }
+}
