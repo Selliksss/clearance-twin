@@ -90,7 +90,7 @@ export function typeNameOf(p: AnyNode): string {
  * difference is that the parse cannot mistake a commented-out require for one, or a
  * require inside a string literal for one.
  */
-function guardsIn(body: unknown, text: string): Guard[] {
+function guardsIn(body: unknown, text: string, inModifier = false): Guard[] {
   const guards: Guard[] = [];
 
   walk(body, (n) => {
@@ -106,14 +106,7 @@ function guardsIn(body: unknown, text: string): Guard[] {
       if (name === "require" || name === "assert") {
         const args = (n.arguments as AnyNode[] | undefined) ?? [];
         const first = args[0];
-        const expr =
-          first && first.type === "BinaryOperation"
-            ? binaryToString(first)
-            : first && first.type === "NameValueExpression"
-              ? nameValueToString(first)
-              : first && typeof first.name === "string"
-                ? first.name
-                : "";
+        const expr = exprToString(first);
         // The second argument is the message, when it is a literal. It is the rule
         // the project states about itself, quoted at the point of enforcement.
         const second = args[1];
@@ -128,29 +121,92 @@ function guardsIn(body: unknown, text: string): Guard[] {
     if (n.type === "RevertStatement" || (n.type === "FunctionCall" && (n.expression as AnyNode)?.name === "revert")) {
       guards.push({ kind: "revert", expression: "revert", line });
     }
+
+    // A guard written as a conditional.
+    //
+    // This was missing entirely, and it is the form the pre-0.5 corpus is written in.
+    // `if (msg.sender != owner) throw;` is a check with no `require` in it, and
+    // `modifier onlyowner { if (msg.sender == creator) _; }` is a check expressed by
+    // running the body only when the condition holds. Neither produced a guard, so a
+    // contract guarded that way looked unguarded from end to end - which is why Rubixi's
+    // wrong-constructor bug and the Parity wallet library's `initMultiowned` were both
+    // missed by probes whose question was exactly about them.
+    //
+    // Accepted only when the conditional actually refuses something: the consequent has
+    // to contain a `throw`, a `revert`, or the modifier placeholder `_`. An `if` in the
+    // middle of ordinary logic is not a guard, and treating every one as a guard would
+    // make the probes shout on correct code.
+    if (n.type === "IfStatement") {
+      const cond = n.condition as AnyNode | undefined;
+      // Inside a modifier every conditional is part of the guard: a modifier exists to
+      // refuse, and the placeholder `_` is not a node this reader can look for, so
+      // `modifier onlyowner { if (msg.sender == creator) _; }` has nothing else to
+      // recognise. Inside a function the conditional has to actually refuse something,
+      // or every branch of ordinary logic becomes a guard.
+      let refuses = inModifier;
+      if (!refuses) {
+        walk(n, (inner) => {
+          const t = inner.type;
+          if (t === "ThrowStatement" || t === "RevertStatement" || t === "PlaceholderStatement") refuses = true;
+          if (t === "FunctionCall" && (inner.expression as AnyNode)?.name === "revert") refuses = true;
+        });
+      }
+      if (cond && refuses) {
+        const expr = exprToString(cond);
+        if (expr) guards.push({ kind: "if", expression: expr, line });
+      }
+    }
   });
 
   return guards;
 }
 
-/** `a == b` back to text, so the guard can be quoted and matched by name. */
-function binaryToString(n: AnyNode): string {
-  const left = n.left as AnyNode | undefined;
-  const right = n.right as AnyNode | undefined;
-  const side = (s: AnyNode | undefined): string => {
-    if (!s) return "";
-    if (typeof s.name === "string") return s.name;
-    if (s.type === "MemberAccess") return `${side(s.expression as AnyNode)}.${s.memberName}`;
-    if (s.type === "NumberLiteral") return String(s.number);
-    if (s.type === "BinaryOperation") return binaryToString(s);
-    return "";
-  };
-  return `${side(left)} ${n.operator} ${side(right)}`.trim();
-}
-
-function nameValueToString(n: AnyNode): string {
-  const e = n.expression as AnyNode | undefined;
-  return e && typeof e.name === "string" ? e.name : "";
+/**
+ * A guard's condition back to text, so a row can quote it and match it by name.
+ *
+ * The first version read `a == b` and nothing else, which meant a guard written any other
+ * way produced an empty string and was dropped. `if (!_isReceiverSide(msg.sender, config))
+ * revert NotAuthorizedToRefund();` is a check on `config`, and the probe reported
+ * `refund` as unguarded on x402 and called it a defect - a false positive on code that
+ * checks, because the checker could not spell what it was looking at.
+ *
+ * A guard is a condition, and a condition can be a call, a negation, an index, a cast or
+ * any combination of them. This walks the ones that occur in practice.
+ */
+function exprToString(n: AnyNode | undefined): string {
+  if (!n || typeof n !== "object") return "";
+  switch (n.type) {
+    case "Identifier":
+      return typeof n.name === "string" ? n.name : "";
+    case "MemberAccess":
+      return `${exprToString(n.expression as AnyNode)}.${String(n.memberName ?? "")}`;
+    case "IndexAccess":
+      return `${exprToString(n.base as AnyNode)}[${exprToString(n.index as AnyNode)}]`;
+    case "NumberLiteral":
+      return String(n.number ?? "");
+    case "StringLiteral":
+      return typeof n.value === "string" ? n.value : "";
+    case "BooleanLiteral":
+    case "HexLiteral":
+      return String(n.value ?? "");
+    case "BinaryOperation":
+      return `${exprToString(n.left as AnyNode)} ${String(n.operator ?? "")} ${exprToString(n.right as AnyNode)}`.trim();
+    case "UnaryOperation":
+      return `${String(n.operator ?? "")}${exprToString(n.subExpression as AnyNode)}`;
+    case "FunctionCall": {
+      const callee = exprToString(n.expression as AnyNode);
+      const args = ((n.arguments as AnyNode[] | undefined) ?? []).map((a) => exprToString(a)).join(", ");
+      return `${callee}(${args})`;
+    }
+    case "NameValueExpression":
+      return exprToString(n.expression as AnyNode);
+    case "TupleExpression":
+      return ((n.components as AnyNode[] | undefined) ?? []).map((c) => exprToString(c)).join(", ");
+    case "Conditional":
+      return exprToString(n.condition as AnyNode);
+    default:
+      return typeof n.name === "string" ? n.name : "";
+  }
 }
 
 /**
@@ -186,7 +242,7 @@ export function readSolidity(text: string, file: string): SolidityContract[] {
       const range = node.range as [number, number] | undefined;
       const mbody = range ? text.slice(range[0], range[1] + 1) : "";
       modifierBodies.set(String(node.name ?? ""), {
-        guards: guardsIn(node.body, text),
+        guards: guardsIn(node.body, text, true),
         body: mbody,
       });
     }
