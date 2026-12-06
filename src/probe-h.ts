@@ -39,6 +39,18 @@ const DIV_THEN_MUL = /\w[\w.\[\]]*\s*\/\s*[^;]*\*|\/\s*\d+\s*\)?\s*\*/;
 
 function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
   const rows: Row[] = [];
+
+  /**
+   * The rows that say "this comparison is fine", collected per file.
+   *
+   * They used to be one row per function, and on x402 that was 332 rows of which 331
+   * were this shape - an inventory of functions rather than a claim about the target.
+   * A reader who counts rows is then misled about how much work the harness did, and
+   * the three rows that mattered are buried under it. One row per file with the count
+   * and the first name is the same judgement, and it is the shape probe A already
+   * uses for the case where it found nothing to report.
+   */
+  const clean = new Map<string, { names: string[]; at: { file: string; line: number; quote: string } }>();
   const fns = target.files
     .flatMap((f) => extractFunctions(f.text, f.path))
     .filter((f) => !NOT_PRODUCT.test(f.file));
@@ -124,27 +136,39 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
       if (MONEY.test(l) && COMPARES.test(l) && !HARDCODED_SCALE.test(l) && !mentionsSmallest && !mentionsWhole) {
         const operands = l.split(COMPARES).map((s) => s.trim()).filter((s) => s.length > 0);
         if (operands.length === 2) {
-          rows.push({
-            probe: "H",
-            surface: `${fn.signature} (compares two amounts, neither a literal)`,
-            verdict: "OK",
-            evidence: [{ kind: "source", location: `${fn.file}:${line}`, quote: l.trim() }],
-            note: `${operands[0]!.slice(0, 40)} is compared against ${operands[1]!.slice(0, 40)}, and neither side is a scale written into the source. Both carry whatever unit they were given, so the comparison cannot be off by a factor of the token's decimals`,
-          });
+          const e = clean.get(fn.file) ?? { names: [], at: { file: fn.file, line, quote: l.trim() } };
+          e.names.push(`${fn.signature} at ${fn.file}:${line}`);
+          clean.set(fn.file, e);
           spoke = true;
         }
       }
     }
 
     if (!spoke && /[<>]=?|==|!=/.test(fn.body) && MONEY.test(fn.body)) {
-      rows.push({
-        probe: "H",
-        surface: `${fn.signature} (compares money values)`,
-        verdict: "OK",
-        evidence: [{ kind: "source", location: `${fn.file}:${fn.line}`, quote: fn.name }],
-        note: "this function compares money values and no line in it writes a scale into the source, so the two sides are in the same unit as far as a static read can see",
-      });
+      const e = clean.get(fn.file) ?? { names: [], at: { file: fn.file, line: fn.line, quote: fn.name } };
+      e.names.push(`${fn.signature} at ${fn.file}:${fn.line}`);
+      clean.set(fn.file, e);
     }
+  }
+
+  // One row for the target, after every function in every file has been read. Per file
+  // was the first attempt and it was still an inventory: x402 has a money comparison in
+  // most of its files, so the row count followed the file count. The claim is one
+  // claim - the comparisons this target makes are made in the unit they were given -
+  // and it names the count, the files, and the first function, which is the same shape
+  // probe A uses for a negative result.
+  const all = [...clean.values()];
+  const total = all.reduce((n, e) => n + e.names.length, 0);
+  if (total > 0) {
+    const files = [...clean.keys()].map((f) => f.split("/").pop() ?? f);
+    const first = all[0]!;
+    rows.push({
+      probe: "H",
+      surface: `(${total} function(s) in ${files.length} file(s), comparisons in the same unit)`,
+      verdict: "OK",
+      evidence: [{ kind: "source", location: `${first.at.file}:${first.at.line}`, quote: first.at.quote }],
+      note: `${total} function(s) across ${files.length} file(s) compare money values and no line of theirs writes a scale into the source, so both sides carry whatever unit they were given; the first is ${first.names[0]}, and the files are ${files.slice(0, 6).join(", ")}${files.length > 6 ? ` and ${files.length - 6} more` : ""}`,
+    });
   }
 
   return rows;
