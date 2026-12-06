@@ -24,8 +24,8 @@ mkdirSync("submission/images", { recursive: true });
 
 const scenes = [
   ["s1", "submission/images/shot-1-finding.png"],
-  ["s2", "submission/images/shot-2-tests.png"],
-  ["s3", "submission/images/shot-3-honest-negative.png"],
+  ["s2", "submission/images/shot-2-no-compiler.png"],
+  ["s3", "submission/images/shot-3-gate-on-base.png"],
 ];
 
 for (const [id, out] of scenes) {
