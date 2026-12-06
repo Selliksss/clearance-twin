@@ -1,10 +1,10 @@
-# The frozen case
+# The frozen case: the fake-failure double payment
 
 > This directory is the source. The case is also published on its own as
 > `github.com/Selliksss/clearance-freeze`, so that a stranger clones the test rather than a
 > repository that contains it. That copy is generated from here by
 > `scripts/publish-freeze.sh` and must not be edited directly - a change made there is lost
-> on the next publish.: the fake-failure double payment
+> on the next publish.
 
 A runnable reproduction of one defect, published so that a payment team can point it at
 their own stack instead of rediscovering it in production.
@@ -143,6 +143,53 @@ chain, and recomputes the verdict from the balances. It does not ask the endpoin
 does not trust the transcript's conclusions. The five checks are reported separately,
 because the record worth having a verifier for is the one that passes the first and fails
 the second - a well-formed record of a payment that never happened.
+
+## The verdict records, and the other half of the recompute
+
+The case has two halves, and the second one is what a later reader asks for.
+
+The first half is above: an endpoint takes a payment, says it failed, and the agent pays
+again. `verify.mjs` recomputes that from the settlement log and the balances.
+
+The second half is a different question. Not *was this a double payment*, but *what did
+the registry say at the moment the payment went through*. That answer cannot be read back
+from the registry today, because the registry may have changed since. So each payment
+attempt also wrote a verdict record, and the record binds the state it read **at a named
+block** rather than the state at the time you happen to read it.
+
+`verdicts/` carries both records exactly as the endpoint returned them:
+
+| file | agent | outcome | block |
+|---|---|---|---|
+| `verdicts/0xd2ed9770...-1-66911968.json` | 1 | `Accepted` | 66911968 |
+| `verdicts/0x64180e98...-3-66912053.json` | 3 | `WalletCleared` | 66912053 |
+
+Each carries `agentWallet`, the wallet the ERC-8004 Identity Registry named for that agent
+at that block, alongside the payment it gated and the versions that produced it.
+
+### Re-check a verdict
+
+```sh
+node verdicts/verify.mjs verdicts/0xd2ed977092d114dc5b02a7db44ac660a3f457ecbe8e299c6397cbe9e611f1d98-1-66911968.json
+node verdicts/verify.mjs verdicts/0x64180e98aa43efcb643aeca17a9cb2dc451457d250ea3b58d869eaad81b33441-3-66912053.json
+```
+
+It reads the record, then re-reads the registry **at the block the record names** rather
+than at `latest`, and reports five things separately: the record's own hash against its
+contents, that the transaction exists, that it sits in the block the record names, that the
+registry at that block returned the wallet the record says it did, and that the gate's own
+`Verdict` event is in that transaction. A record that passes the first and fails the fourth
+is a well-formed lie, which is the case the verifier exists for.
+
+There is no revoke call on that registry and no status byte. Withdrawal is
+`unsetAgentWallet`, which clears the address, or a transfer of the agent NFT, which clears
+it as a side effect. A later reader looking for a withdrawal event finds nothing in either
+case, and that absence alone cannot say whether a withdrawal happened at all. Binding the
+wallet value at the named block is the only form of that state a reader can actually check.
+
+`verdicts/verify.mjs` is byte-identical to `gate/verify.mjs` in
+`github.com/Selliksss/clearance-twin`, and `scripts/publish-freeze.sh` refuses to publish
+if the two ever differ.
 
 ## What this does not claim
 
