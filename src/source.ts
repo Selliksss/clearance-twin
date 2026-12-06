@@ -11,6 +11,7 @@
  * See SPEC.md §4, Probe A.
  */
 import type { FieldRef } from "./types.ts";
+import { readSolidity } from "./solidity.ts";
 
 export interface SourceFunction {
   /** e.g. "release(uint256,address)". */
@@ -27,6 +28,27 @@ export interface SourceFunction {
   guards: Guard[];
   /** The whole body text, so a guard can be quoted. */
   body: string;
+
+  /**
+   * The fields below are filled in only when the file was parsed rather than read.
+   *
+   * The regex reader leaves them undefined, and every probe has to behave correctly
+   * when they are missing: not knowing the contract a function belongs to is a
+   * reason to compare less, never a reason to compare more. SPEC.md names which
+   * languages are parsed and which are read.
+   */
+  /** The contract the function is declared in. */
+  contract?: string;
+  /** Direct bases of that contract, as written. */
+  bases?: string[];
+  /** Parameter name to declared type, e.g. `{ to: "address" }`. */
+  paramTypes?: Record<string, string>;
+  /** `external`, `public`, `internal` or `private`. */
+  visibility?: string;
+  /** `payable`, `view`, `pure` or undefined. */
+  stateMutability?: string;
+  /** Modifiers applied to the declaration. */
+  modifiers?: string[];
 }
 
 export interface Guard {
@@ -120,6 +142,22 @@ export function stripComments(text: string): string {
 }
 
 export function extractFunctions(rawText: string, file: string): SourceFunction[] {
+  // Solidity goes through the parser when it can be parsed, because the parse knows
+  // things the reader below can only guess at: which contract a function belongs to,
+  // what it inherits, the declared type of each parameter, and which modifiers were
+  // applied. A file the parser cannot read falls back to the reader rather than
+  // emptying the target, and the reader is still the only path for Rust, TypeScript,
+  // Move, Cairo and Vyper.
+  if (file.endsWith(".sol")) {
+    try {
+      const contracts = readSolidity(rawText, file);
+      const fns = contracts.flatMap((c) => c.functions);
+      if (fns.length > 0) return fns;
+    } catch {
+      // Unparseable, or a dialect the parser does not accept. Read it instead.
+    }
+  }
+
   const lines = stripComments(rawText).split("\n");
   const out: SourceFunction[] = [];
 

@@ -210,6 +210,15 @@ Rules the report must obey:
 **In scope.** EVM contracts (Solidity) and HTTP APIs with a machine-readable
 description (OpenAPI). The fifteen targets in §3 are the reference corpus.
 
+**How each language is read, stated rather than implied.** Solidity is **parsed**,
+with `@solidity-parser/parser`. A parse gives the contract a function belongs to,
+what that contract inherits, the declared type of every parameter, the visibility,
+and the modifiers applied, and each of those was a false positive while the reader
+guessed at it. Rust, TypeScript, Move, Cairo and Vyper are **read**: a signature, a
+parameter list, and the checks written in the body, with no types and no inheritance.
+The distinction is stated because a probe that knows less must compare less, and a
+reader that cannot see inheritance cannot be trusted to report a missing guard.
+
 **Out of scope for the first build.** Automatic discovery of new vulnerability
 classes. Targets with no machine-readable surface. Anything requiring the ability to
 sign with a key the operator does not hold.

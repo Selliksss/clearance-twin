@@ -9,60 +9,8 @@
   ],
   "rows": [
     {
-      "probe": "A",
-      "surface": "_safeTransfer(token,to,value) (to)",
-      "verdict": "CANNOT_CHECK",
-      "evidence": [],
-      "note": "_safeTransfer(token,to,value) does not guard to where swap(amount0Out,amount1Out,to,data) does, but neither side moves value, so the impact is not established"
-    },
-    {
-      "probe": "A",
-      "surface": "mint(to) (to)",
-      "verdict": "FINDING",
-      "evidence": [
-        {
-          "kind": "source",
-          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:110",
-          "quote": "mint(to) - no guard on to"
-        },
-        {
-          "kind": "source",
-          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:159",
-          "quote": "swap(amount0Out,amount1Out,to,data) - require(to != _token0 && to != _token1)"
-        }
-      ],
-      "differsFrom": "swap(amount0Out,amount1Out,to,data) at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:159",
-      "note": "to is guarded in swap (require) and unguarded in mint, and one of the two moves value"
-    },
-    {
-      "probe": "A",
-      "surface": "burn(to) (to)",
-      "verdict": "FINDING",
-      "evidence": [
-        {
-          "kind": "source",
-          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:134",
-          "quote": "burn(to) - no guard on to"
-        },
-        {
-          "kind": "source",
-          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:159",
-          "quote": "swap(amount0Out,amount1Out,to,data) - require(to != _token0 && to != _token1)"
-        }
-      ],
-      "differsFrom": "swap(amount0Out,amount1Out,to,data) at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:159",
-      "note": "to is guarded in swap (require) and unguarded in burn, and one of the two moves value"
-    },
-    {
-      "probe": "A",
-      "surface": "skim(to) (to)",
-      "verdict": "CANNOT_CHECK",
-      "evidence": [],
-      "note": "skim(to) does not guard to where swap(amount0Out,amount1Out,to,data) does, but neither side moves value, so the impact is not established"
-    },
-    {
       "probe": "B",
-      "surface": "_approve(owner,spender,value) (owner)",
+      "surface": "_approve(address,address,uint) (owner)",
       "verdict": "CANNOT_CHECK",
       "evidence": [
         {
@@ -75,20 +23,20 @@
     },
     {
       "probe": "B",
-      "surface": "permit(owner,spender,value,deadline,v,r,s) (owner)",
+      "surface": "permit(address,address,uint,uint,uint8,bytes32,bytes32) (owner)",
       "verdict": "OK",
       "evidence": [
         {
           "kind": "source",
           "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:91",
-          "quote": "recoveredAddress != address(0) && recoveredAddress == owner"
+          "quote": "recoveredAddress != && recoveredAddress == owner"
         }
       ],
       "note": "owner is compared against a value the caller does not control"
     },
     {
       "probe": "B",
-      "surface": "nonces(owner) (owner)",
+      "surface": "nonces(address) (owner)",
       "verdict": "CANNOT_CHECK",
       "evidence": [
         {
@@ -101,7 +49,7 @@
     },
     {
       "probe": "B",
-      "surface": "permit(owner,spender,value,deadline,v,r,s) (owner)",
+      "surface": "permit(address,address,uint,uint,uint8,bytes32,bytes32) (owner)",
       "verdict": "CANNOT_CHECK",
       "evidence": [
         {
@@ -114,7 +62,7 @@
     },
     {
       "probe": "B",
-      "surface": "nonces(owner) (owner)",
+      "surface": "nonces(address) (owner)",
       "verdict": "CANNOT_CHECK",
       "evidence": [
         {
@@ -127,7 +75,7 @@
     },
     {
       "probe": "B",
-      "surface": "permit(owner,spender,value,deadline,v,r,s) (owner)",
+      "surface": "permit(address,address,uint,uint,uint8,bytes32,bytes32) (owner)",
       "verdict": "CANNOT_CHECK",
       "evidence": [
         {
@@ -172,27 +120,6 @@
       "verdict": "CANNOT_CHECK",
       "evidence": [],
       "note": "_transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:57; transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:68; transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IERC20.sol:15; transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2ERC20.sol:15; transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:15 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
-    },
-    {
-      "probe": "D",
-      "surface": "setfeeto (2 signatures)",
-      "verdict": "CANNOT_CHECK",
-      "evidence": [],
-      "note": "setFeeTo at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:40; setFeeTo at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Factory.sol:15 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
-    },
-    {
-      "probe": "D",
-      "surface": "setfeetosetter (2 signatures)",
-      "verdict": "CANNOT_CHECK",
-      "evidence": [],
-      "note": "setFeeToSetter at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:45; setFeeToSetter at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Factory.sol:16 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
-    },
-    {
-      "probe": "D",
-      "surface": "initialize (2 signatures)",
-      "verdict": "CANNOT_CHECK",
-      "evidence": [],
-      "note": "initialize at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:66; initialize at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:51 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
     },
     {
       "probe": "E",
@@ -276,7 +203,7 @@
     },
     {
       "probe": "I",
-      "surface": "permit(owner,spender,value,deadline,v,r,s) (hashes a structure)",
+      "surface": "permit(address,address,uint,uint,uint8,bytes32,bytes32) (hashes a structure)",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
       "note": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:81 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"

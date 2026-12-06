@@ -17,6 +17,7 @@
     "typescript": "^5.6.0"
   },
   "dependencies": {
+    "@solidity-parser/parser": "^0.20.2",
     "puppeteer-core": "^23.11.1"
   }
 }

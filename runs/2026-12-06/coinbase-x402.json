@@ -9,11 +9,108 @@
   ],
   "rows": [
     {
-      "probe": "A",
-      "surface": "getRefundDigest(channelId,nonce,amount) (amount)",
+      "probe": "B",
+      "surface": "permitTransferFrom(UserDefinedTypeName,UserDefinedTypeName,address,bytes) (owner)",
       "verdict": "CANNOT_CHECK",
-      "evidence": [],
-      "note": "getRefundDigest(channelId,nonce,amount) does not guard amount where refund(config,amount) does, but neither side moves value, so the impact is not established"
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/interfaces/ISignatureTransfer.sol:64",
+          "quote": "permitTransferFrom takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "permitWitnessTransferFrom(UserDefinedTypeName,UserDefinedTypeName,address,bytes32,string,bytes) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/interfaces/ISignatureTransfer.sol:88",
+          "quote": "permitWitnessTransferFrom takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "_settle(UserDefinedTypeName,uint256,address,address,uint256,bytes32,string,bytes) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BasePermit2Proxy.sol:117",
+          "quote": "_settle takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "_executePermit(address,address,UserDefinedTypeName,uint256) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BasePermit2Proxy.sol:148",
+          "quote": "_executePermit takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "settle(UserDefinedTypeName,address,UserDefinedTypeName,bytes) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402ExactPermit2Proxy.sol:51",
+          "quote": "settle takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "settleWithPermit(UserDefinedTypeName,UserDefinedTypeName,address,UserDefinedTypeName,bytes) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402ExactPermit2Proxy.sol:85",
+          "quote": "settleWithPermit takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "settle(UserDefinedTypeName,uint256,address,UserDefinedTypeName,bytes) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402UptoPermit2Proxy.sol:60",
+          "quote": "settle takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "settleWithPermit(UserDefinedTypeName,UserDefinedTypeName,uint256,address,UserDefinedTypeName,bytes) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402UptoPermit2Proxy.sol:89",
+          "quote": "settleWithPermit takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
     },
     {
       "probe": "B",
@@ -40,14 +137,14 @@
       "surface": "verifies `PaymentPayload` is valid",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"`Resource server` verifies the `PaymentPayload` is valid either via local verification or by POSTing the `PaymentPayload\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/README.md:141); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:326, but whether the rule actually fires needs the live target"
+      "note": "\"`Resource server` verifies the `PaymentPayload` is valid either via local verification or by POSTing the `PaymentPayload\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/README.md:141); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/e2e/clients/typescript/catalog-network.ts:44, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
       "surface": "verify settle payments",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"Clients and facilitators must explicitly support different `(scheme, network)` pairs in order to be able to create prope\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/README.md:172); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:297, but whether the rule actually fires needs the live target"
+      "note": "\"Clients and facilitators must explicitly support different `(scheme, network)` pairs in order to be able to create prope\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/README.md:172); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BasePermit2Proxy.sol:117, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
@@ -80,8 +177,14 @@
       "probe": "C",
       "surface": "verifies PERMIT2()` returns the correct",
       "verdict": "CANNOT_CHECK",
-      "evidence": [],
-      "note": "\"- Verifies `PERMIT2()` returns the correct address after deployment\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/README.md:145); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/periphery/Permit2DepositCollector.sol:123, but whether the rule actually fires needs the live target"
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/README.md:145",
+          "quote": "- Verifies `PERMIT2()` returns the correct address after deployment"
+        }
+      ],
+      "note": "the project promises to verifies PERMIT2()` returns the correct and no guard in the files read mentions it; that is a lead for the live target, not a contradiction, because the rule may be kept somewhere this read cannot see"
     },
     {
       "probe": "C",
@@ -203,7 +306,7 @@
       "surface": "verifies ERC-8021 builder-code attribution",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"Makes a paid request and verifies that ERC-8021 builder-code attribution was appended to the settlement transaction call\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/clients/builder-code/README.md:3); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/typescript/clients/builder-code/index.ts:71, but whether the rule actually fires needs the live target"
+      "note": "\"Makes a paid request and verifies that ERC-8021 builder-code attribution was appended to the settlement transaction call\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/clients/builder-code/README.md:3); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:516, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
@@ -278,7 +381,7 @@
       "surface": "verify settle and /supported APIs",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"- **HTTP Endpoints**: Exposing /verify, /settle, and /supported APIs\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/advanced/README.md:22); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:297, but whether the rule actually fires needs the live target"
+      "note": "\"- **HTTP Endpoints**: Exposing /verify, /settle, and /supported APIs\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/advanced/README.md:22); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BasePermit2Proxy.sol:117, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
@@ -292,7 +395,7 @@
       "surface": "verifies payment signature",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"Verifies a payment signature.\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/advanced/README.md:146); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/typescript/clients/custom/index.ts:56, but whether the rule actually fires needs the live target"
+      "note": "\"Verifies a payment signature.\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/advanced/README.md:146); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:270, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
@@ -313,7 +416,7 @@
       "surface": "check for already-settled payments",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"// In settle endpoint, check for already-settled payments\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/advanced/README.md:291); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:333, but whether the rule actually fires needs the live target"
+      "note": "\"// In settle endpoint, check for already-settled payments\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/advanced/README.md:291); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/typescript/packages/core/src/http/index.ts:27, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
@@ -340,7 +443,7 @@
       "surface": "verify and settle operations",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"Add custom logic before/after verify and settle operations:\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/advanced/README.md:309); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:297, but whether the rule actually fires needs the live target"
+      "note": "\"Add custom logic before/after verify and settle operations:\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/advanced/README.md:309); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BasePermit2Proxy.sol:117, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
@@ -388,21 +491,21 @@
       "surface": "rejects claim settles that do",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"channel storage row at deposit and rejects claim settles that do not match.\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/upto/README.md:75); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/typescript/packages/mechanisms/svm/src/batch-settlement/closeAuthorization.ts:69, but whether the rule actually fires needs the live target"
+      "note": "\"channel storage row at deposit and rejects claim settles that do not match.\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/upto/README.md:75); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:247, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
       "surface": "verify Settle with that identity",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"// Authenticate the resource server, then call Verify/Settle with that identity\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/upto/README.md:116); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:297, but whether the rule actually fires needs the live target"
+      "note": "\"// Authenticate the resource server, then call Verify/Settle with that identity\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/upto/README.md:116); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BasePermit2Proxy.sol:117, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
       "surface": "verify POST /settle`",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"The standard x402 facilitator surface: `POST /verify`, `POST /settle`,\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/upto/README.md:126); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:297, but whether the rule actually fires needs the live target"
+      "note": "\"The standard x402 facilitator surface: `POST /verify`, `POST /settle`,\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/facilitator/upto/README.md:126); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BasePermit2Proxy.sol:117, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
@@ -437,7 +540,7 @@
       "surface": "check Look for `PAYMENT-SIGNATURE` or",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"**Payment Check** — Look for `PAYMENT-SIGNATURE` or `X-PAYMENT` header\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/servers/custom/README.md:156); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/typescript/clients/custom/index.ts:56, but whether the rule actually fires needs the live target"
+      "note": "\"**Payment Check** — Look for `PAYMENT-SIGNATURE` or `X-PAYMENT` header\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/servers/custom/README.md:156); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:270, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
@@ -451,7 +554,7 @@
       "surface": "check payment signature and validity",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"**Verification** — Check payment signature and validity\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/servers/custom/README.md:160); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/typescript/clients/custom/index.ts:56, but whether the rule actually fires needs the live target"
+      "note": "\"**Verification** — Check payment signature and validity\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/servers/custom/README.md:160); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:270, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
@@ -472,7 +575,7 @@
       "surface": "verify settle",
       "verdict": "CANNOT_CHECK",
       "evidence": [],
-      "note": "\"- **Lifecycle hooks** — custom logic on verify/settle\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/servers/echo/README.md:217); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:297, but whether the rule actually fires needs the live target"
+      "note": "\"- **Lifecycle hooks** — custom logic on verify/settle\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/go/servers/echo/README.md:217); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BasePermit2Proxy.sol:117, but whether the rule actually fires needs the live target"
     },
     {
       "probe": "C",
@@ -582,6 +685,20 @@
       "verdict": "CANNOT_CHECK",
       "evidence": [],
       "note": "\"- **Environment validation** - Checks for required configuration\" (/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/examples/python/clients/README.md:44); the code mentions this subject at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/e2e/src/mechanisms.ts:236, but whether the rule actually fires needs the live target"
+    },
+    {
+      "probe": "D",
+      "surface": "settle (4 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "_settle at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BasePermit2Proxy.sol:117; settle at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:297; settle at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402ExactPermit2Proxy.sol:51; settle at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402UptoPermit2Proxy.sol:60 - one concept read through 4 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "settlewithpermit (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "settleWithPermit at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402ExactPermit2Proxy.sol:85; settleWithPermit at /Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402UptoPermit2Proxy.sol:89 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
     },
     {
       "probe": "D",
@@ -736,7 +853,59 @@
     },
     {
       "probe": "E",
-      "surface": "emit Deposited (1/4 from the caller)",
+      "surface": "emit EIP2612PermitFailedWithReason (2/3 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BasePermit2Proxy.sol:163",
+          "quote": "emit EIP2612PermitFailedWithReason(token, owner, reason)"
+        }
+      ],
+      "note": "1 of 3 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit EIP2612PermitFailedWithPanic (2/3 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BasePermit2Proxy.sol:165",
+          "quote": "emit EIP2612PermitFailedWithPanic(token, owner, errorCode)"
+        }
+      ],
+      "note": "1 of 3 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit EIP2612PermitFailedWithData (2/3 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BasePermit2Proxy.sol:167",
+          "quote": "emit EIP2612PermitFailedWithData(token, owner, data)"
+        }
+      ],
+      "note": "1 of 3 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ChannelCreated (1/2 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:229",
+          "quote": "emit ChannelCreated(channelId, config)"
+        }
+      ],
+      "note": "1 of 2 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit Deposited (2/4 from the caller)",
       "verdict": "OK",
       "evidence": [
         {
@@ -745,7 +914,7 @@
           "quote": "emit Deposited(channelId, msg.sender, amount, ch.balance)"
         }
       ],
-      "note": "3 of 4 fields are derived by the contract, so the record carries something the caller did not write"
+      "note": "2 of 4 fields are derived by the contract, so the record carries something the caller did not write"
     },
     {
       "probe": "E",
@@ -788,7 +957,20 @@
     },
     {
       "probe": "E",
-      "surface": "emit Claimed (1/4 from the caller)",
+      "surface": "emit ChannelClosed (1/2 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:380",
+          "quote": "emit ChannelClosed(channelId, config)"
+        }
+      ],
+      "note": "1 of 2 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit Claimed (2/4 from the caller)",
       "verdict": "OK",
       "evidence": [
         {
@@ -797,7 +979,7 @@
           "quote": "emit Claimed(channelId, msg.sender, claimDelta, vc.totalClaimed)"
         }
       ],
-      "note": "3 of 4 fields are derived by the contract, so the record carries something the caller did not write"
+      "note": "2 of 4 fields are derived by the contract, so the record carries something the caller did not write"
     },
     {
       "probe": "E",
@@ -831,6 +1013,55 @@
       "verdict": "CANNOT_CHECK",
       "evidence": [],
       "note": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/typescript/packages/legacy/x402-hono/src/index.ts:222 divides before multiplying on a money value, so the remainder is truncated; whether that is material depends on the magnitudes the target actually sees"
+    },
+    {
+      "probe": "I",
+      "surface": "collect(address,address,uint256,bytes32,bytes) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/periphery/ERC3009DepositCollector.sol:34 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    },
+    {
+      "probe": "I",
+      "surface": "_executePermit2Transfer(address,uint256,bytes32,UserDefinedTypeName,bytes) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/periphery/Permit2DepositCollector.sol:100 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    },
+    {
+      "probe": "I",
+      "surface": "getClaimBatchDigest(ArrayTypeName) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402BatchSettlement.sol:481 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    },
+    {
+      "probe": "I",
+      "surface": "settle(UserDefinedTypeName,address,UserDefinedTypeName,bytes) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402ExactPermit2Proxy.sol:51 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    },
+    {
+      "probe": "I",
+      "surface": "settleWithPermit(UserDefinedTypeName,UserDefinedTypeName,address,UserDefinedTypeName,bytes) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402ExactPermit2Proxy.sol:85 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    },
+    {
+      "probe": "I",
+      "surface": "settle(UserDefinedTypeName,uint256,address,UserDefinedTypeName,bytes) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402UptoPermit2Proxy.sol:60 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    },
+    {
+      "probe": "I",
+      "surface": "settleWithPermit(UserDefinedTypeName,UserDefinedTypeName,uint256,address,UserDefinedTypeName,bytes) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/coinbase-x402/contracts/evm/src/x402UptoPermit2Proxy.sol:89 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
     }
   ],
   "dropped": []

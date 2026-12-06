@@ -75,9 +75,59 @@ function plausibleSiblings(a: SourceFunction, b: SourceFunction): boolean {
   return movesValue(a) || movesValue(b);
 }
 
+/**
+ * The declared types agree on a shared parameter name.
+ *
+ * `amount` is a `uint` in one function and could be an `address` in another, and a
+ * pair that shares a word but not a type is two different parameters wearing the
+ * same label. When either side was read rather than parsed the types are unknown,
+ * and unknown means this check does not fire: the probe compares less when it knows
+ * less, which is the only direction that cannot manufacture a finding.
+ */
+function typesAgree(a: SourceFunction, b: SourceFunction, param: string): boolean {
+  const ta = a.paramTypes?.[param];
+  const tb = b.paramTypes?.[param];
+  if (!ta || !tb) return true;
+  return ta === tb;
+}
+
+/**
+ * Two functions are siblings only if they are declared in the same contract.
+ *
+ * Same file was the previous rule and it is still one contract too loose: a file
+ * that declares a token and a pool puts two unrelated payment paths side by side.
+ * When the parse is unavailable the contract is unknown and the file is the best
+ * available answer, which is what `sameModule` gives.
+ */
+function sameContract(a: SourceFunction, b: SourceFunction): boolean {
+  if (!a.contract || !b.contract) return true;
+  return a.contract === b.contract;
+}
+
 /** Guards in `f` that test `param`. */
 function guardsOn(f: SourceFunction, param: string) {
   return f.guards.filter((g) => guardMentions(g, param));
+}
+
+/**
+ * Does this guard test the parameter against the caller?
+ *
+ * The class is "the authority check went missing on the path where money moves".
+ * `release` guards `payer` with `msg.sender == payer`, which is a claim about who
+ * is allowed to act. `UniswapV2Pair.swap` guards `to` with `to != _token0 &&
+ * to != _token1`, which is a claim about the address being a sensible destination,
+ * and `mint` needs no such check because it mints LP tokens rather than sending
+ * them. Pairing those two by the shared word `to` was a false positive, and this is
+ * the line that separates them.
+ *
+ * Only the caller counts. A guard against a constant, a stored address or another
+ * parameter is a validity check, which is a different question, and treating the
+ * two as the same is what made `mint` look like a defect.
+ */
+const CALLER = /\bmsg\.sender\b|\b_msgSender\s*\(\s*\)|\btx\.origin\b|\b_sender\s*\(\s*\)/;
+
+function guardsOnCaller(f: SourceFunction, param: string) {
+  return guardsOn(f, param).filter((g) => CALLER.test(g.expression));
 }
 
 /**
@@ -222,6 +272,7 @@ function payeeOf(f: SourceFunction): Payee | null {
 function payeeMismatch(a: SourceFunction, b: SourceFunction): boolean {
   if (!isProductCode(a.file) || !isProductCode(b.file)) return false;
   if (!sameModule(a.file, b.file)) return false;
+  if (!sameContract(a, b)) return false;
   if (!movesValue(a) || !movesValue(b)) return false;
 
   const pa = payeeOf(a);
@@ -265,19 +316,22 @@ export function probeACode(fns: SourceFunction[]): Row[] {
     const unguarded = new Map<SourceFunction, SourceFunction[]>();
 
     for (const guarded of group) {
-      if (guardsReached(guarded, param, fns).length === 0) continue;
+      if (guardsOnCaller(guarded, param).length === 0) continue;
 
       for (const bare of group) {
         if (bare === guarded) continue;
-        // Skip if the other side guards this parameter, directly or through an
-        // internal call it makes. A guard one call down is not a missing guard.
-        if (guardsReached(bare, param, fns).length > 0) continue;
+        // Skip if the other side guards this parameter as the caller's authority,
+        // directly or through an internal call. A guard one call down is not a
+        // missing guard, and a validity check is not the check that went missing.
+        if (guardsReached(bare, param, fns).some((g) => CALLER.test(g.expression))) continue;
         // Skip the same declaration seen twice.
         if (bare.file === guarded.file && bare.line === guarded.line) continue;
         // Skip pairs that share nothing but a common word. Without this the probe
         // reports a test against the function it tests, and `amount` against
         // `amount` in two unrelated modules.
         if (!plausibleSiblings(guarded, bare)) continue;
+        if (!sameContract(guarded, bare)) continue;
+        if (!typesAgree(guarded, bare, param)) continue;
 
         const list = unguarded.get(bare);
         if (list) list.push(guarded);
@@ -286,7 +340,7 @@ export function probeACode(fns: SourceFunction[]): Row[] {
     }
 
     for (const [bare, guards] of unguarded) {
-      const g = guardsReached(guards[0]!, param, fns)[0]!;
+      const g = guardsOnCaller(guards[0]!, param)[0]!;
       // The class is a guard missing on a path that moves value. If the unguarded
       // side only reads, a missing guard there is not a security claim, and saying
       // otherwise would be exactly the unearned finding this harness exists to catch.
@@ -308,7 +362,7 @@ export function probeACode(fns: SourceFunction[]): Row[] {
           quote: `${bare.signature} - no guard on ${param}`,
         },
         ...guards.slice(0, 3).map((sibling) => {
-          const sg = guardsReached(sibling, param, fns)[0]!;
+          const sg = guardsOnCaller(sibling, param)[0]!;
           return {
             kind: "source" as const,
             location: `${sibling.file}:${sibling.line}`,
