@@ -203,14 +203,28 @@ function guardsReached(f: SourceFunction, param: string, all: SourceFunction[], 
     if (m[1] !== f.name) called.add(m[1]!);
   }
 
-  for (const callee of all) {
+  // Same file only.
+  //
+  // `all` is every function in the target, and in a directory run that is every file.
+  // Matching a call against that set resolves a name like `transfer` to an unrelated
+  // contract's `transfer`, finds the guard that one carries, and concludes the guard is
+  // reached here - so the finding disappears. The same file read on its own produced it.
+  // A tool that answers differently depending on how it was invoked is not a tool.
+  //
+  // The cost of narrowing: a function inherited from another file is no longer followed.
+  // That loses nothing today, because there is no compiler here to resolve inheritance
+  // either way, and a name match across files was never resolution - it was a guess that
+  // happened to be wrong.
+  const sameFile = all.filter((g) => g.file === f.file);
+
+  for (const callee of sameFile) {
     if (!called.has(callee.name)) continue;
     if (callee.name === f.name) continue;
-    const deeper = guardsReached(callee, param, all, depth - 1);
+    const deeper = guardsReached(callee, param, sameFile, depth - 1);
     if (deeper.length > 0) return bindCaller(deeper, f, callee);
 
     for (const [bound] of boundToCaller(f, callee)) {
-      const inner = guardsReached(callee, bound, all, depth - 1);
+      const inner = guardsReached(callee, bound, sameFile, depth - 1);
       if (inner.length > 0) return bindCaller(inner, f, callee);
     }
   }
