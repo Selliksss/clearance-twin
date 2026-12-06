@@ -38,6 +38,30 @@ Reproduce with:
 node --experimental-strip-types src/cli.ts --json <path-to-clone>
 ```
 
+## Which probes detect, and which report
+
+Nine of the eleven can return a finding, and each one is run against a fixture holding the
+shape it was written for and has to fire on it. Two cannot, and that is a property of the
+question rather than of the code:
+
+- **C** asks whether an invariant the platform calls its own can be broken by a lawful
+  action. The rule is stated in the target's prose and the check is in its own code, and
+  whether the check fires on every path needs a running target. Its rows name the promise
+  and where it is stated.
+- **E** asks which records that reputation leans on can be authored from outside. Every
+  event is authored by whoever emits it - that is what an event is - so the source cannot
+  make it a defect. What made the Voicescape case real was off-chain: the platform's trust
+  score read that record as evidence, and nothing in the source says which records are read.
+
+This is written down because a probe that returns rows and can never return a finding is
+indistinguishable, from the outside, from a probe that works and finds nothing. Two of
+them were in that state for the wrong reason: B and D read a spec, their fixture is a
+directory holding one `openapi.json`, and the loader refused a directory with no source
+files in it - so the two probes that need a spec target most had no reachable fixture at
+all. Both were right the whole time. A loader that cannot reach the shape a probe was
+written for looks exactly like a probe that finds nothing, and `tests/probe-coverage.test.ts`
+is where both halves of that get noticed.
+
 The first run of this table was 198 rows, 165 of them CANNOT_CHECK. Four probes
 produced no judgement at all and two produced no row at all. The silence column is
 the thing to read: it went from 83% to 21%, and every one of the nine probes now
