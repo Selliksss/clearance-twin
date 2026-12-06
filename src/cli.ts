@@ -67,7 +67,12 @@ if (wantsLive) {
         ...rest,
         verdict: answer.verdict,
         evidence: [...answer.evidence, ...row.evidence],
-        differsFrom: answer.verdict === "FINDING" ? `${row.live.observe.signature} is asked as a fact about the account, and answers with what the account declared` : row.differsFrom,
+        differsFrom:
+          answer.verdict === "FINDING" && row.live.observe
+            ? `${row.live.observe.signature} is asked as a fact about the account, and answers with what the account declared`
+            : answer.verdict === "FINDING"
+              ? `${row.live.call.signature} moves value to an address the caller names`
+              : row.differsFrom,
         note: `${answer.note}. Static read: ${row.note}`,
       };
     }

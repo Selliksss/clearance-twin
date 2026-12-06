@@ -34,10 +34,10 @@ test("probe B phrases a question a run can answer", async () => {
   assert.equal(q.contract, "AgentRegistry");
   assert.equal(q.call.signature, "registerAgent(bool,string)");
   assert.deepEqual(q.call.args, ["true", ""]);
-  assert.equal(q.observe.signature, "isHuman(address)");
+  assert.equal(q.observe?.signature, "isHuman(address)");
   assert.equal(q.expected, "true");
   // The stranger has to be the one calling, or the run proves nothing.
-  assert.ok(q.observe.args.some((a) => a.includes("{stranger}")));
+  assert.ok(q.observe?.args.some((a) => a.includes("{stranger}")));
 });
 
 test("a stranger makes the target report what it declared", async () => {
