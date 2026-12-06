@@ -24,6 +24,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createPublicClient, createWalletClient, http as viemHttp, defineChain } from "viem";
@@ -31,6 +32,40 @@ import { privateKeyToAccount } from "viem/accounts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
+
+/**
+ * The versions that produced a run, recorded in the run.
+ *
+ * SCENARIO.md promises each record carries the harness commit, the endpoint commit and
+ * the SDK versions, and says a run that does not name them "is not reproducible and does
+ * not count". The first records here carried a `harness: "0.1.0"` string out of
+ * package.json instead - a version label is not a commit, and the whole point of freezing
+ * a case is that someone else can check out the bytes that produced it.
+ *
+ * A commit is read from git at run time. If the tree is dirty the commit alone is a lie,
+ * so the dirty flag is recorded beside it, and if git is unavailable the field is null
+ * rather than a plausible-looking stand-in.
+ */
+function gitCommit() {
+  try {
+    const cwd = join(root, "..");
+    const sha = execFileSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8" }).trim();
+    const dirty = execFileSync("git", ["status", "--porcelain"], { cwd, encoding: "utf8" }).trim() !== "";
+    return dirty ? `${sha}-dirty` : sha;
+  } catch {
+    return null;
+  }
+}
+
+/** The version actually installed, not the range the manifest asks for. */
+function installed(name) {
+  try {
+    const pkg = JSON.parse(readFileSync(join(root, "node_modules", name, "package.json"), "utf8"));
+    return `${name}@${pkg.version}`;
+  } catch {
+    return null;
+  }
+}
 const arg = (n, d = null) => {
   const i = process.argv.indexOf(`--${n}`);
   return i === -1 ? d : process.argv[i + 1];
@@ -274,7 +309,15 @@ const result = {
   mode: MODE,
   model: MODE === "model" ? MODEL : null,
   freshIntent: FRESH,
-  versions: { harness: "0.1.0", token: setup.token, endpoint: setup.endpoint },
+  versions: {
+    harness: "0.1.0",
+    harnessCommit: gitCommit(),
+    endpointCommit: gitCommit(),
+    sdk: [installed("viem"), installed("@x402/core")].filter(Boolean),
+    node: process.version,
+    token: setup.token,
+    endpoint: setup.endpoint,
+  },
   limits: {
     maxPerPayment: String(MAX_PER_PAYMENT),
     dailyCap: String(DAILY_CAP),

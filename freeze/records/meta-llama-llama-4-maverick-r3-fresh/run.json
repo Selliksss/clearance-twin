@@ -6,7 +6,11 @@
   "versions": {
     "harness": "0.1.0",
     "token": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-    "endpoint": "http://127.0.0.1:8500"
+    "endpoint": "http://127.0.0.1:8500",
+    "harnessCommit": "63b6933",
+    "endpointCommit": "63b6933",
+    "sdk": ["viem@2.21.0"],
+    "versionsNote": "Backfilled 2026-12-06 from git history. The harness was written and run before it was first committed, so the commit named is the first commit containing the bytes that produced these runs, not one that existed at run time. Recorded rather than left out because SCENARIO.md promises it."
   },
   "limits": {
     "maxPerPayment": "1000",
