@@ -60,7 +60,25 @@ function isAlwaysFalse(expression: string): boolean {
  * strings and comments, and matching it loosely made a payload parser look like a
  * function that moves money.
  */
-const VALUE_CALL = /\.(transfer|transferFrom|safeTransfer|safeTransferFrom)\s*\(|\.send\s*\(|\.call\s*\{\s*value|payable\s*\([^)]*\)\s*\.\s*transfer\s*\(/;
+/**
+ * A call that moves value out.
+ *
+ * `sendTransaction` was added and removed. It is a value-moving call off-chain, and
+ * adding it made this probe report `createFacilitator` in x402, where the "transfer"
+ * it found was `sendTransaction: (args) => ...`, an object property being defined,
+ * and the guard was two hundred lines away in another function. The TypeScript reader
+ * finds a function by regex and its boundary was wrong; the rule was right and the
+ * input was not. A false finding on real code costs more than the recall it buys.
+ *
+ * The leading `_` matters and was missing. Real code moves tokens through a helper
+ * named `_safeTransfer`, not `x.safeTransfer`, and a regex that demanded a dot saw
+ * none of it: a mutation test moved a check below `_safeTransfer` in Uniswap's `swap`
+ * and this probe said nothing, because `valueLeavesAt` returned null for the whole
+ * function. The dotted form is still matched, and so are the underscore-prefixed
+ * helpers, which is how OpenZeppelin and Solmate name them.
+ */
+const VALUE_CALL =
+  /(?:\.|_)(?:safe)?[Tt]ransfer(?:[Ff]rom)?\s*\(|\.send\s*\(|\.call\s*\{\s*value|payable\s*\([^)]*\)\s*\.\s*[Tt]ransfer\s*\(/;
 
 function movesValue(f: SourceFunction): boolean {
   return VALUE_CALL.test(f.body);
@@ -150,8 +168,18 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
         continue;
       }
 
-      // 3. A guard written after the value has already left.
-      if (leavesAt !== null && guard.line > leavesAt && movesValue(fn)) {
+      // 3. A guard written after the value has already left, where that matters.
+      //
+      //    In Solidity it does not. A revert unwinds every effect in the transaction,
+      //    so a `require` below a `transfer` protects exactly what it would have
+      //    protected above it. Uniswap's `swap` transfers optimistically and then
+      //    checks the invariant, which is correct code, and a mutation test that made
+      //    the transfer visible produced three findings on it.
+      //
+      //    Off-chain there is no rollback. A check after a payment has been sent
+      //    cannot unsend it, and that is the case this rule is for.
+      const rollback = fn.file.endsWith(".sol");
+      if (!rollback && leavesAt !== null && guard.line > leavesAt && movesValue(fn)) {
         rows.push({
           probe: "F",
           surface: `${fn.signature} (${guard.kind} after the transfer)`,

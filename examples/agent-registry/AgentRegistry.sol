@@ -71,7 +71,9 @@ contract AgentRegistry {
         agents[msg.sender].spent += amount;
     }
 
-    /// The guard is written after the value has already left.
+    /// A guard below the transfer, which in Solidity is safe: a revert unwinds the
+    /// transfer with it. Probe F reports this shape only off-chain, where a payment
+    /// that has been sent cannot be unsent.
     function payout(address to, uint256 amount) external {
         payable(to).transfer(amount);
         require(amount <= agents[msg.sender].spent, "amount exceeds what you deposited");
