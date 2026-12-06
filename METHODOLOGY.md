@@ -19,8 +19,23 @@ tools agree.
 | **Date** | 6 December 2026 |
 
 Slither is the right comparison and not a straw man. It is what an auditing firm reaches
-for, it has roughly 100 detectors, and on the part of the corpus it could read it
-produced **379 findings** across 21 files.
+for and it has roughly 100 detectors.
+
+**The comparison below is built on the 25-file part only.** That is worth stating before
+any number, because the two halves of the corpus were treated differently and the
+difference matters to what can be concluded.
+
+| Corpus half | Slither | This tool |
+|---|---|---|
+| `not-so-smart-contracts` (25 files) | read 21, could not compile 4. **379 findings** | read 25. **15 findings** |
+| `DeFiVulnLabs/src` (57 files) | read as one project. 688 findings | read 57. **0 findings** |
+
+The 57 files on the right are read successfully and produce nothing, and the reason is in
+[the README](README.md): they demonstrate flash loans, price manipulation and signature
+replay, which are not this class. **So there is nothing to cross-reference there** - a
+comparison needs both tools to have an opinion about the same thing, and only one of them
+does. Slither's 688 findings on that half are not set against anything here, and no claim
+in this file rests on them.
 
 ---
 
@@ -107,8 +122,8 @@ while Slither finds none. It also establishes that where Slither does have a det
 the same question, the two agree.
 
 **It does not establish** that the probes are better than Slither. Slither reports 379
-findings across 45 detector types on the part of the corpus it could read; the probes
-report 15 of one class. They are not competing for the same surface. A team would run
+findings across 36 detector types on the one half of the corpus where both tools had
+something to say; the probes report 15 of one class. They are not competing for the same surface. A team would run
 both, and the honest reading of the table above is that they overlap on reentrancy and
 tautology and do not overlap at all on access control and constructor naming.
 
