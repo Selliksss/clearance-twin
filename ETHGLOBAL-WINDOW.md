@@ -110,16 +110,23 @@ git log --date=iso --pretty='%h %ad %s' --since="2026-12-03T17:00:00+00:00" --re
 | `5884586` | 2026-12-05 | Gate: pay the address the registry names, and refuse a wallet it has cleared |
 | `69f71c3` | 2026-12-05 | Gate: the endpoint, the verifier, and a refusal that happened on mainnet |
 | `261b9b7` | 2026-12-05 | Gate: the acceptance, live, and the verifier reproduces both outcomes |
+| `4265f86` | 2026-12-05 | Freeze: register the fake-failure scenario before running it |
+| `63b6933` | 2026-12-05 | Freeze: the fake-failure double payment, registered before it ran and reproducible |
+| `79632b9` | 2026-12-05 | Freeze: the endpoint log as it stood when the servers stopped |
+| `b45dc6f` | 2026-12-05 | Window: the second half of the build, and the part that is not submitted |
+| `55a6216` | 2026-12-05 | Window: no running total, since bookkeeping moves it |
 
 The last four are the Hedera half, written in a separate working repository during the
 window and brought in under `hedera/` with their commits intact, so the dates above are
 the dates they were written and not the date they were merged.
 
-Forty commits are submitted as window work, none of them a single large one, each a step
-that stands on its own. Three more are dated inside the window and are not submitted:
-they are the freeze, named in the section below.
+Forty-two commits are submitted as window work, none of them a single large one, each a
+step that stands on its own. Three more are dated inside the window and are not submitted:
+they are the freeze, named in the section below. Forty-five commits carry a date inside the
+window in total, and the three that do not count are named so that the arithmetic can be
+checked rather than taken on faith.
 
-Two of the forty are worth reading. The first is `d43227f`: the first real run against
+Two of the forty-two are worth reading. The first is `d43227f`: the first real run against
 three repositories produced a hundred and seven findings, and most of them were claims a
 static read cannot support. That is the failure this harness exists to catch in other
 people's code, so the probes were changed to report a lead as a lead. The second is
@@ -140,10 +147,18 @@ hackathon work.** It is the frozen reproduction promised in
 fake-failure double payment, with the scenario registered before the run. It is named here
 so that a judge reading the tree does not have to guess whether it counts. It does not.
 
+Its three commits are `4265f86` (the scenario registered before it was run), `63b6933`
+(the result, and the harness that reproduces it) and `79632b9` (the endpoint's own log as
+it stood when the servers stopped). They are named individually because they are the three
+commits inside the window that a reader would otherwise have to sort into a pile by hand.
+
 ### Still to land before the window closes
 
 - The demo video, recorded inside the window, showing only window work.
-- Part 2 of this file updated as the remaining commits land, not afterwards.
+
+Part 2 is current as of `55a6216`. Every commit dated inside the window is named above,
+including the three that are not submitted, so that nothing in the tree is left for a
+reader to classify by hand.
 
 
 ## How the window work is kept legible
