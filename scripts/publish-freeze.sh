@@ -35,6 +35,17 @@ PUSH=false
 
 [ -d "$SRC" ] || { echo "no freeze/ next to this script" >&2; exit 1; }
 
+# The verdict verifier exists in two places: gate/verify.mjs, where it was written, and
+# freeze/verdicts/verify.mjs, so the published case carries its own. Two copies drift, so
+# this refuses to publish a case whose copy no longer matches the original. The reader who
+# runs it from the published repository is checking the same code the author did.
+if ! cmp -s "$HERE/gate/verify.mjs" "$SRC/verdicts/verify.mjs"; then
+  echo "freeze/verdicts/verify.mjs has drifted from gate/verify.mjs." >&2
+  echo "Copy gate/verify.mjs over it, then publish:" >&2
+  echo "  cp gate/verify.mjs freeze/verdicts/verify.mjs" >&2
+  exit 1
+fi
+
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 

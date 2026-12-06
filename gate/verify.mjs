@@ -71,7 +71,7 @@ const sha256 = (text) => createHash("sha256").update(text).digest("hex");
 async function main() {
   const path = process.argv[2];
   if (!path) {
-    console.error("usage: node gate/verify.mjs <verdict.json>");
+    console.error("usage: node verify.mjs <verdict.json>");
     process.exit(2);
   }
 
