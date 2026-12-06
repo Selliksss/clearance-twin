@@ -33,6 +33,38 @@ requires the pre-existing work to be documented rather than implied.
 
 ---
 
+## Results
+
+Two numbers, and the second is the one that matters.
+
+| Run | Files | Findings |
+|---|---|---|
+| Three heavily audited repositories - Uniswap v2 core, Safe, x402 | 321 output rows | **1** |
+| A corpus of contracts with **known** defects - DeFiVulnLabs and crytic's not-so-smart-contracts | 82 files read, 15 findings | **15** |
+
+The first number alone proves nothing: one finding on clean code is equally consistent
+with a working tool and a blind one. The pair is the claim. A tool that fires on three
+clean repositories and fifteen broken files is discriminating between them; a tool that
+fires on neither, or on both, is not.
+
+All 15 are in the 25-file part of the corpus. The 57 DeFiVulnLabs files are read
+successfully and produce none, and that is expected rather than hidden: those files
+demonstrate flash loans, price manipulation and signature replay, which are not this
+class. **15 is a count, not a recall rate** - the denominator that would make it one has
+not been computed, and [`METHODOLOGY.md`](METHODOLOGY.md) says so.
+
+The 15 are real, and the reader is named for each in
+[`runs/2026-12-06/`](runs/2026-12-06/README.md). They include the Parity wallet library
+(the multisig behind roughly $150M), Rubixi, and the reentrancy in The DAO. Those are
+found, not discovered - the corpus is a set of contracts whose defects are already
+public, and finding them is the demonstration that the reader works.
+
+Every number here has the run that produced it behind it. Where a number is not
+flattering it is printed anyway, and `cannot check` is reported as its own outcome
+rather than folded into a pass.
+
+---
+
 ## Lineage
 
 Clearance already tests **agents**: paste an agent's system prompt and watch what it
@@ -53,20 +85,26 @@ repository tests the other direction - the **platforms** the agent pays through.
 | What | Status |
 |---|---|
 | The probe engine | Written during the build window |
-| Probes A to E | Written during the build window |
+| Eleven probes, A to K | Written during the build window |
 | The twin comparison across a machine-readable surface | Written during the build window |
+| The corpus run, and the eight findings that fixed the reader | Written during the build window |
 | The badge with a live revocation check | Written during the build window |
 
 ---
 
 ## Documents
 
-| File | What it is |
-|---|---|
-| [`SPEC.md`](SPEC.md) | The specification: the class, the principle, the probes, the output contract |
-| [`PLAN.md`](PLAN.md) | Build order, estimates, the gate, the cut lines |
-| [`ATTRIBUTION.md`](ATTRIBUTION.md) | How AI tooling was used, stated precisely |
-| [`prompts/`](prompts/PROMPTS.md) | The prompt set that drives the build |
+| File | What it is | Read it if |
+|---|---|---|
+| [`SPEC.md`](SPEC.md) | The defect class, the principle, every probe, the output contract | you want to know what the tool is |
+| [`DESIGN-WINDOW-BUILD.md`](DESIGN-WINDOW-BUILD.md) | The three parts of the product and the priority order between them | you want to know what was built and why in that order |
+| [`ETHGLOBAL-WINDOW.md`](ETHGLOBAL-WINDOW.md) | Which commits are window work and which are the foundation | you are checking the Continuity claim |
+| [`runs/2026-12-06/`](runs/2026-12-06/README.md) | Every number this repository claims, with the run behind it | you want to check a claim |
+| [`METHODOLOGY.md`](METHODOLOGY.md) | The same corpus run through Slither, and where the two tools agree and disagree | you doubt the 15 |
+| [`PLAN.md`](PLAN.md) | Build order, estimates, the gate, the cut lines | you are continuing the work |
+| [`VIDEO-SCRIPT.md`](VIDEO-SCRIPT.md) | The demo script and shot list | you are recording the demo |
+| [`ATTRIBUTION.md`](ATTRIBUTION.md) | How AI tooling was used, stated precisely | you are judging the AI-use rule |
+| [`prompts/`](prompts/PROMPTS.md) | The prompt set that drives the build | you want to see how the build was directed |
 
 ---
 

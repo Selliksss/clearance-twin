@@ -49,9 +49,10 @@ syntactically wrong. It is invisible to a model, because a model will agree with
 whichever version it is shown. It is visible only by comparing two places against each
 other, which is what this does.
 
-**Nine probes.** A is pure comparison with no model in the loop: parse the surface,
-group fields by name across sibling operations, diff the constraints. The other eight
-run on the same machinery and each answers one question:
+**Eleven probes.** Nine of them can return a finding; two report and never fire, because
+the question they ask cannot be closed from the source alone. A is pure comparison with
+no model in the loop: parse the surface, group fields by name across sibling operations,
+diff the constraints. The rest run on the same machinery and each answers one question:
 
 | | Question |
 |---|---|
@@ -64,11 +65,14 @@ run on the same machinery and each answers one question:
 | **G** | Can a caller get between the check and the effect? |
 | **H** | Is every comparison made in the same units? |
 | **I** | Does what the caller signs match what actually executes? |
+| **J** | The contract establishes an authority - does each function that should ask it, ask it? |
+| **K** | Is the guard reachable by the people it constrains, or can they rewrite it? |
 
 B, D, E, G, H and I read value-moving surfaces, where a model proposes a candidate and
 a fork or a live call verifies it. C reads the project's own prose against its code. F
-reads a guard and asks whether any input reaches the refusal. A is arithmetic on the
-surface and involves no model at all.
+reads a guard and asks whether any input reaches the refusal. J and K ask about the
+authority and the guard rather than about the money. A is arithmetic on the surface and
+involves no model at all.
 
 **What makes it credible rather than plausible.** It reports `cannot check` where it
 could not decide, and it never reports a pass it did not earn. The output is a list of
@@ -128,6 +132,7 @@ That is the product.
 - [x] The probes run against a machine-readable target and report findings with evidence.
 - [x] A finding with no evidence is not printed. `cannot check` appears where it should.
 - [x] **The probes run against a target the author has never examined, and report something real.** Three unfamiliar repositories were run: x402, Sablier and Uniswap v4. Six defects in the tool's own code came out of those runs and were fixed.
+- [x] **The probes run against code with known defects and find them.** 82 contracts from DeFiVulnLabs and crytic's not-so-smart-contracts produced 15 findings, against 1 on the three clean repositories. The same run exposed the reader gap that had hidden the Parity wallet library and Rubixi; both are found now.
 - [x] The badge binds to an on-chain identity, reads the contract live, and disappears on revocation. Testnet, 17 tests, the contract address published.
 - [ ] The x402 endpoint refuses payment when the wallet is cleared, on chain, with the server bypassed.
 - [ ] The verdict log carries the registry state at a named block, and an offline verifier reproduces every verdict from the chain alone.
@@ -164,7 +169,7 @@ reports its own negative result is worth more than one that always succeeds.
 
 ## Deliberately not built
 
-- Probes beyond the nine listed above. Four were added inside the window on the same
+- Probes beyond the eleven listed above. Each was added inside the window on the same
   machinery; the limit is the machinery, not the count.
 - Any target without a machine-readable surface.
 - Automatic discovery of new defect classes. The tool checks for known classes.
