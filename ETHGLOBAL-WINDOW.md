@@ -120,11 +120,12 @@ The last four are the Hedera half, written in a separate working repository duri
 window and brought in under `hedera/` with their commits intact, so the dates above are
 the dates they were written and not the date they were merged.
 
-Forty-two commits are submitted as window work, none of them a single large one, each a
-step that stands on its own. Three more are dated inside the window and are not submitted:
-they are the freeze, named in the section below. Forty-five commits carry a date inside the
-window in total, and the three that do not count are named so that the arithmetic can be
-checked rather than taken on faith.
+Forty-two commits are submitted as window work as of `55a6216`, none of them a single large
+one, each a step that stands on its own. Three more are dated inside the window and are not
+submitted: they are the freeze, named in the section below. That is forty-five commits with
+a date inside the window at that point, and the three that do not count are named, so the
+arithmetic can be checked rather than taken on faith. Commits after `55a6216` that touch
+only this file are its own bookkeeping and are not counted among the forty-two.
 
 Two of the forty-two are worth reading. The first is `d43227f`: the first real run against
 three repositories produced a hundred and seven findings, and most of them were claims a
@@ -156,9 +157,10 @@ commits inside the window that a reader would otherwise have to sort into a pile
 
 - The demo video, recorded inside the window, showing only window work.
 
-Part 2 is current as of `55a6216`. Every commit dated inside the window is named above,
-including the three that are not submitted, so that nothing in the tree is left for a
-reader to classify by hand.
+Part 2 is current as of `55a6216`, and every commit dated inside the window up to it is
+named above, including the three that are not submitted, so that nothing in the tree is
+left for a reader to classify by hand. Commits after it that touch only this file are the
+file keeping itself current, and are marked as such here rather than silently counted.
 
 
 ## How the window work is kept legible
