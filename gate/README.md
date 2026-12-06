@@ -44,6 +44,18 @@ changed. `verify.mjs` does exactly that re-check, offline.
 The two records in `verdicts/` were written before the field was renamed and carry `payTo`;
 it is the same value read the same way, and `verify.mjs` reads either, because refusing a
 real record over a naming change would be refusing evidence.
+
+### The withdrawal
+
+```sh
+bash gate/withdraw.sh 1        # or another agent id, or a fork block
+```
+
+The case turns on one transition: the registry names an address, and later it names zero.
+The refusal verdict records the second state. This runs the step in between - the one that
+was done by hand once - on a fork of Base, impersonating the agent's owner, so it needs no
+key and no funds. It calls `unsetAgentWallet`, which is the only withdrawal the registry
+has: no revoke call, no status byte, just an address that stops being named.
 | Registry it reads | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` |
 | Asset | USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
 | Deployed | 2026-12-05 |

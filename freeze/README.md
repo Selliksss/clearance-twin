@@ -1,4 +1,8 @@
-# The frozen case: the fake-failure double payment
+# The frozen case
+
+> Also published on its own as `github.com/Selliksss/clearance-freeze`, because a case that
+> asks to be re-run is easier to re-run when it is not a directory inside something larger.
+> This copy and that one are the same bytes.: the fake-failure double payment
 
 A runnable reproduction of one defect, published so that a payment team can point it at
 their own stack instead of rediscovering it in production.
