@@ -17,7 +17,7 @@
  * What this cannot do: decide whether the platform *relies* on the value. That
  * needs the live target and is reported as CANNOT_CHECK rather than assumed.
  */
-import type { Row, FieldRef } from "./types.ts";
+import type { Row, FieldRef, LiveQuestion } from "./types.ts";
 import type { Target } from "./target.ts";
 import type { Probe } from "./registry.ts";
 import { extractFunctions } from "./source.ts";
@@ -205,6 +205,104 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
     return null;
   };
 
+  /**
+   * The storage field a parameter ends up in, if it is stored.
+   *
+   * `agents[msg.sender] = Agent({wallet: msg.sender, human: human, spent: 0})` puts
+   * `human` in a field of the same name; `limits[msg.sender] = newLimit` puts the
+   * parameter in a field with a different one. Falls back to the parameter's own
+   * name, which is the common case and the wrong answer only when it is wrong in the
+   * safe direction - a field that does not exist finds no reader, and no reader means
+   * no question rather than a wrong one.
+   */
+  const fieldFor = (fn: { body: string }, param: string): string => {
+    const esc = param.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const named = new RegExp(`(?:\\.|\\b)([A-Za-z_]\\w*)\\s*[:=]\\s*${esc}\\b`).exec(fn.body);
+    return named?.[1] ?? param;
+  };
+
+  /**
+   * The contract's own reader for a field, if it has one.
+   *
+   * A setter that stores what the caller declared is half the shape. The other half is
+   * a surface that hands the value back as a fact about the caller, and it is the pair
+   * that a run can exercise: declare, then ask the contract what it thinks. The reader
+   * has to take one address, because that is the only thing a stranger can be asked
+   * about.
+   */
+  const readerFor = (fn: { contract?: string; file: string; name: string }, field: string) => {
+    const contract = guardsByContract.get(fn.contract ?? "") ?? [];
+    const reads = new RegExp(`\\.${field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+    for (const other of contract) {
+      if (other.file !== fn.file || other.name === fn.name) continue;
+      // paramTypes is keyed by parameter name, not by position.
+      if (other.params.length !== 1 || other.paramTypes?.[other.params[0]!] !== "address") continue;
+      if (reads.test(other.body)) return other;
+    }
+    return null;
+  };
+
+  /**
+   * A value to supply that a stranger can recognise afterwards, or null.
+   *
+   * Booleans only, for now, and the restriction is deliberate. The run compares what
+   * the contract answered against what it was given, and `true` appearing in a read is
+   * strong. A number is not: `1` appears inside `10`, `100` and `0x1`, so a marker of
+   * `1` would report a finding wherever the read happened to contain the digit, which
+   * is the false-positive class this whole harness exists to refuse.
+   */
+  const markerFor = (type: string | undefined): string | null => (type === "bool" ? "true" : null);
+
+  /**
+   * Phrase the question the static read cannot answer, so a run can.
+   *
+   * Returns nothing when any part of the shape is missing - an unknown contract, a
+   * parameter that is not a boolean, no reader - because a half-formed question run
+   * against a chain produces an answer about something else.
+   */
+  const liveQuestionFor = (
+    fn: {
+      contract?: string;
+      file: string;
+      name: string;
+      signature: string;
+      params: string[];
+      paramTypes?: Record<string, string>;
+      body: string;
+    },
+    param: string,
+  ): LiveQuestion | undefined => {
+    if (!fn.contract || !fn.paramTypes) return undefined;
+    const reader = readerFor(fn, fieldFor(fn, param));
+    if (!reader) return undefined;
+
+    // The types are keyed by name, so the order comes from `params` and a parameter
+    // left unnamed has no type at all. That is a reason to ask nothing rather than to
+    // guess a value, because a call with the wrong arguments answers about a different
+    // function.
+    const args: string[] = [];
+    for (const p of fn.params) {
+      const t = fn.paramTypes[p];
+      if (t === "bool") args.push("true");
+      else if (t === "address") args.push("{stranger}");
+      else if (t === "string" || t === "bytes") args.push("");
+      else if (/^u?int(8|16|32|64|128|256)?$/.test(t ?? "")) args.push("1");
+      else return undefined;
+    }
+
+    const marker = markerFor(fn.paramTypes[param]);
+    if (!marker) return undefined;
+
+    return {
+      file: fn.file,
+      contract: fn.contract,
+      claim: `a stranger can make the contract report ${param} as ${marker} about itself`,
+      call: { signature: fn.signature, args },
+      observe: { signature: reader.signature, args: ["{stranger}"] },
+      expected: marker,
+    };
+  };
+
   for (const fn of fns) {
     if (NOT_PRODUCT.test(fn.file)) continue;
     // A getter that takes `owner` and returns a balance is not a self-declaration.
@@ -272,6 +370,7 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
             },
           ],
           note: `${param} is supplied by the caller, no check in this function or elsewhere in the contract compares it to a value the caller does not control; whether anything downstream treats it as a fact needs the live target`,
+          live: liveQuestionFor(fn, param),
         });
       } else {
         rows.push({
