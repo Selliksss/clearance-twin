@@ -437,6 +437,33 @@ export function probeACode(fns: SourceFunction[]): Row[] {
     }
   }
 
+  // A probe that examined the target and found nothing has to say so.
+  //
+  // On three real repositories this probe produced no row at all, and a probe that
+  // prints nothing is indistinguishable from a probe that is not wired in. The count
+  // of what was looked at is the difference between "clean" and "silent", and the
+  // report cannot tell them apart without it.
+  if (rows.length === 0 && fns.length > 0) {
+    const product = fns.filter((f) => isProductCode(f.file));
+    const movers = product.filter((f) => movesValue(f)).length;
+    // A target can consist entirely of test files. There is still a statement to
+    // make, and it cites what was read rather than assuming a product file exists.
+    const cited = product[0] ?? fns[0]!;
+    rows.push({
+      probe: "A",
+      surface: `(${product.length} function(s), ${movers} moving value)`,
+      verdict: "OK",
+      evidence: [
+        {
+          kind: "source",
+          location: `${cited.file}:${cited.line}`,
+          quote: `${product.length} function(s) examined, ${movers} of them moving value, starting at ${cited.name}`,
+        },
+      ],
+      note: `every function that moves value was compared against the others that move value in the same contract, and no pair was found where one side checks who the payee is and the other does not. ${payees.size} payee(s) resolved`,
+    });
+  }
+
   return rows;
   }
 

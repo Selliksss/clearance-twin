@@ -198,6 +198,29 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
     }
   }
 
+  // A probe that examined the guards and found none that cannot fire has to say so,
+  // and say how many it looked at. Printing nothing is indistinguishable from not
+  // being wired in, and this probe produced no row at all on three real targets.
+  if (rows.length === 0) {
+    const product = fns.filter((f) => !NOT_PRODUCT.test(f.file));
+    const guards = product.reduce((n, f) => n + f.guards.length, 0);
+    if (guards > 0) {
+      rows.push({
+        probe: "F",
+        surface: `(${guards} guard(s) across ${product.length} function(s))`,
+        verdict: "OK",
+        evidence: [
+          {
+            kind: "source",
+            location: `${product[0]!.file}:${product[0]!.line}`,
+            quote: `${guards} guard(s) across ${product.length} function(s) examined, starting at ${product[0]!.name}`,
+          },
+        ],
+        note: `every guard in this target was examined for an input on which it refuses, and none was found whose condition is true for every input, written after the value has already left, or reachable only where the operation has already failed. Whether each one fires on every path still needs the deployment`,
+      });
+    }
+  }
+
   return rows;
 }
 
