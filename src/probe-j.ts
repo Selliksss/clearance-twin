@@ -92,10 +92,31 @@ function writesState(body: string, state: Set<string>): string | null {
 }
 
 function isOpen(fn: SourceFunction): boolean {
+  // A constructor is not callable by anyone, and before Solidity 0.5 the way to write
+  // one was a function named after its contract. Without this, `function TokenERC20(...)`
+  // inside `contract TokenERC20` - and `function owned()` inside `contract owned` - came
+  // back as state writers any caller could reach. Modifiers arrive with an empty name.
+  if (fn.name === "" || fn.name === fn.contract) return false;
   if (fn.visibility !== "external" && fn.visibility !== "public") return false;
   if (fn.modifiers?.some((m) => AUTHORITY_MODIFIER.test(m))) return false;
   if (fn.guards.some((g) => AUTHORITY_GUARD.test(g.expression))) return false;
   return true;
+}
+
+/**
+ * Whether this function consults an authority before it writes.
+ *
+ * The sibling in a finding has to be a function that *checks*, and the first version of
+ * this filter said "anything that is not externally callable". An `internal` helper is
+ * not externally callable and is not guarded either - it is simply unreachable - so
+ * every contract with an internal helper and one open setter produced findings, and
+ * `coin.sol` returned five of them naming `approve`, `transferFrom` and `buy` as defects
+ * with `_transfer` cited as the sibling that consults the owner. `_transfer` consults
+ * nothing; it is internal.
+ */
+function consultsAuthority(fn: SourceFunction): boolean {
+  if (fn.modifiers?.some((m) => AUTHORITY_MODIFIER.test(m))) return true;
+  return fn.guards.some((g) => AUTHORITY_GUARD.test(g.expression));
 }
 
 /**
@@ -202,7 +223,7 @@ export function probeJOverFiles(files: SourceFile[]): Row[] {
       // this contract guards a write here, and does not guard the same kind of write
       // there.
       const guarded = contractFns.filter(
-        (f) => !isOpen(f) && f.name !== "" && f.name !== contract && writesState(f.body, state) !== null,
+        (f) => f.name !== "" && f.name !== contract && consultsAuthority(f) && writesState(f.body, state) !== null,
       );
       const guardsAnywhere = guarded.length > 0;
 
