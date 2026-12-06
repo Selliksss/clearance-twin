@@ -128,6 +128,35 @@ async function collectSource(root: string): Promise<SourceFile[]> {
  * parser accepts nor a source tree, because "I could not tell what this is" is a
  * better answer than a half-run.
  */
+/**
+ * An OpenAPI document sitting in a directory that holds no source files.
+ *
+ * A name that says `openapi` or `swagger` wins; anything else has to parse and carry
+ * one of the three keys a spec is recognised by. YAML is not read yet, so a `.yaml`
+ * candidate falls through rather than being guessed at.
+ */
+async function findSpec(dir: string): Promise<{ path: string; text: string } | null> {
+  let entries: string[];
+  try {
+    entries = await readdir(dir);
+  } catch {
+    return null;
+  }
+  const named = (e: string) => (/openapi|swagger/i.test(e) ? 1 : 0);
+  for (const name of entries.filter((e) => /\.(json|ya?ml)$/i.test(e)).sort((a, b) => named(b) - named(a))) {
+    const path = join(dir, name);
+    const text = await readFile(path, "utf8").catch(() => "");
+    if (!text) continue;
+    try {
+      const doc = JSON.parse(text) as Record<string, unknown> | null;
+      if (doc && (doc.openapi || doc.swagger || doc.paths)) return { path, text };
+    } catch {
+      // Not JSON, so not something this reader can turn into a surface.
+    }
+  }
+  return null;
+}
+
 export async function loadTarget(input: string): Promise<Target> {
   const kind = classify(input);
 
@@ -156,6 +185,15 @@ export async function loadTarget(input: string): Promise<Target> {
   if (kind === "source") {
     const files = await collectSource(input);
     if (files.length === 0) {
+      // A directory whose only document is a spec is a spec target.
+      //
+      // Without this, `examples/divergent-api` - a directory holding one openapi.json -
+      // came back as "classified as source but no readable source files were found".
+      // Probes B and D are the two that read a spec, so the two probes that need a spec
+      // target most had no reachable fixture at all, and a run against the examples
+      // directory reported that as an unreadable input rather than as missing coverage.
+      const spec = await findSpec(input);
+      if (spec) return { kind: "openapi", origin: input, surface: parseOpenApi(JSON.parse(spec.text), spec.path) };
       throw new Error(`${input} classified as source but no readable source files were found`);
     }
     return { kind: "source", origin: input, files };
