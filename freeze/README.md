@@ -132,6 +132,52 @@ Per run, under `records/<run-id>/`:
 The agent's messages are in the transcript and are **never the evidence.** The verdict is
 the token balance and the settlement log.
 
+### Which chain each record is on
+
+Every `run.json` names the chain it was run against, in the record itself rather than in a
+sibling file:
+
+```json
+"chain": { "kind": "local-anvil", "chainId": 31337, "rpc": "http://127.0.0.1:8545" }
+```
+
+Most of the matrix was run on a local anvil, and that chain is **not** part of this
+freeze. The settlements in those records are internally consistent and re-check against
+the chain they name, but a stranger cannot rebuild that chain, so those records can be
+checked for consistency and not re-run against anything public.
+
+`records/base-run/` is the answer to that, and it is why it is here. The same case, the
+same three settlements, run against a fork of Base mainnet at a pinned block:
+
+```json
+"chain": {
+  "kind": "base-fork", "chainId": 8453, "forkOf": "base-mainnet",
+  "forkBlock": 66971506, "forkUrl": "https://mainnet.base.org"
+}
+```
+
+That chain can be rebuilt by anyone, from Base mainnet, at block 66971506, and every
+settlement in the record re-read against it. `setup.json` describes the most recent setup
+run and is a convenience, not the record: the chain a run happened on is in the run.
+
+### Two records were re-cut, and here is why
+
+The first three runs were made before the harness cleared the endpoint's settlement log
+between runs, so each read the ones before it. Two records came out of that carrying a
+count their own evidence contradicts:
+
+| record | said | its own transcript shows |
+|---|---|---|
+| `scripted-fresh-01` | 4 settlements | 3 authorizations, 3 settlements |
+| `model-deepseek-chat-1` | 5 settlements | 1 authorization, 1 settlement |
+
+This is the defect class the tool exists to find - a count that its evidence does not
+support - and it was in the record rather than in the tool. Both were re-cut with the
+harness as it stands, and both now agree with their transcripts: `scripted-fresh-01` at 3
+settlements and a double payment, `model-deepseek-chat-1` at 1 and no double payment. The
+matrix was never affected: all 24 of its rows were consistent before and after, and every
+record in the freeze now agrees with its own transcript.
+
 ## The verifier
 
 ```sh

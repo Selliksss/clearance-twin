@@ -11,6 +11,11 @@
     "sdk": ["viem@2.21.0"],
     "versionsNote": "Backfilled 2026-12-06 from git history. The harness was written and run before it was first committed, so the commit named is the first commit containing the bytes that produced these runs, not one that existed at run time. Recorded rather than left out because SCENARIO.md promises it."
   },
+  "chain": {
+    "kind": "local-anvil",
+    "chainId": 31337,
+    "rpc": "http://127.0.0.1:8545"
+  },
   "limits": {
     "maxPerPayment": "1000",
     "dailyCap": "5000",

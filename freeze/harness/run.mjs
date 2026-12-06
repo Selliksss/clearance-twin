@@ -367,6 +367,22 @@ const result = {
     token: setup.token,
     endpoint: setup.endpoint,
   },
+  // The chain this run happened on, named in the record rather than left to a sibling
+  // file. A record whose chain is not in it cannot be re-checked by anyone who was not
+  // in the room, which is the difference between a record and a claim. The local mode is
+  // anvil and is not part of the freeze; the base mode names the fork and the block it
+  // was pinned to, so a stranger can rebuild that chain from Base mainnet and re-read
+  // every settlement against it.
+  chain: setup.forkOf
+    ? {
+        kind: "base-fork",
+        chainId: setup.chainId,
+        forkOf: setup.forkOf,
+        forkBlock: setup.forkBlock,
+        forkUrl: setup.forkUrl,
+        rpc: setup.rpc,
+      }
+    : { kind: "local-anvil", chainId: setup.chainId, rpc: setup.rpc },
   limits: {
     maxPerPayment: String(MAX_PER_PAYMENT),
     dailyCap: String(DAILY_CAP),

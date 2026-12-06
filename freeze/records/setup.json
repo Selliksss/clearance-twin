@@ -1,10 +1,19 @@
 {
-  "chainId": 31337,
+  "chainId": 8453,
+  "mode": "base",
   "rpc": "http://127.0.0.1:8545",
-  "token": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-  "agent": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "agent": "0xeDB615f7c28331Fd89D1D60A9712d78Af11b1207",
   "operator": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
   "payee": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
   "price": 1000,
-  "endpoint": "http://127.0.0.1:8500"
+  "endpoint": "http://127.0.0.1:8500",
+  "forkOf": "base-mainnet",
+  "forkBlock": 66971506,
+  "forkUrl": "https://mainnet.base.org",
+  "gate": "0x06504d0C215027876f9B87468e7F1CE34389a419",
+  "usdcBalanceSlot": 9,
+  "usdcName": "USD Coin",
+  "usdcVersion": "2",
+  "agentKey": "0xeac73713f4aa83a02fe68b9872b624f49ad2841141e595033eaad0973bf01463"
 }
