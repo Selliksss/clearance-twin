@@ -22,11 +22,13 @@ See [`SPEC.md`](SPEC.md) for the full specification.
 
 ## Run it
 
-Node 22 or later. No compiler, no toolchain, no account, no network.
+Node 22 or later. One dependency (`@solidity-parser/parser`), no compiler, no toolchain,
+no account, and no network after `npm install`.
 
 ```bash
 git clone https://github.com/Selliksss/clearance-twin
 cd clearance-twin
+npm install
 node --experimental-strip-types src/cli.ts examples/voicescape-pair
 ```
 
