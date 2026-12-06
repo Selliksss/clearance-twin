@@ -157,21 +157,28 @@ test("D reports nothing over source when every signature agrees", async () => {
 
 // ---------------------------------------------------------------- Probe E
 
-test("E finds an event whose every field comes from the caller", async () => {
+test("E names an event whose every field comes from the caller, without calling it a defect", async () => {
+  // FINDING here was wrong, and the run against unfamiliar targets showed it: on
+  // safe-smart-account this branch produced fifteen findings, all of them ordinary
+  // events whose fields are parameters by nature. The observation is real and worth
+  // reporting. Whether it is a defect depends on whether something reads the record
+  // as evidence, which the source does not say, so the verdict is CANNOT_CHECK.
   const rows = await probeE.run(solTarget);
   const purchase = rows.find((r) => r.surface.includes("PurchaseCompleted"));
   assert.ok(purchase, "PurchaseCompleted should be examined");
-  assert.equal(purchase!.verdict, "FINDING");
+  assert.equal(purchase!.verdict, "CANNOT_CHECK");
   assert.match(purchase!.surface, /5\/5 from the caller/);
+  assert.match(purchase!.note ?? "", /reads it as evidence/, "the missing half is named");
 });
 
 test("msg.sender counts as the caller, not as a value the contract derived", async () => {
   // The bug the example caught: treating msg.sender as derived let a fully
-  // self-authored event pass as evidence.
+  // self-authored event pass as evidence. It is still counted as the caller's word,
+  // which is what keeps this row off the OK side.
   const rows = await probeE.run(solTarget);
   const registered = rows.find((r) => r.surface.includes("AgentRegistered"));
   assert.ok(registered);
-  assert.equal(registered!.verdict, "FINDING");
+  assert.equal(registered!.verdict, "CANNOT_CHECK");
   assert.match(registered!.surface, /3\/3 from the caller/);
 });
 

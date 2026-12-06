@@ -100,10 +100,21 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
     if (supplied.length === 0) continue;
 
     if (supplied.length === e.args.length) {
+      // CANNOT_CHECK, not FINDING, and the first run against unfamiliar targets is
+      // why. On safe-smart-account this branch reported fifteen findings, every one
+      // of them an event like `AddedOwner` or `ChangedThreshold` whose fields are
+      // parameters by nature. Every event is authored by its emitter; that is what
+      // an event is. Reporting it as a defect is not the target contradicting
+      // itself, which is the rule this harness holds itself to.
+      //
+      // What made the Voicescape case real was off-chain: the platform's trust score
+      // read that record as evidence. Nothing in the source says which records are
+      // read, so the honest verdict is the one that names the observation and the
+      // missing half. A record nobody consumes is not a defect.
       rows.push({
         probe: "E",
         surface: `emit ${e.event} (${e.args.length}/${e.args.length} from the caller)`,
-        verdict: "FINDING",
+        verdict: "CANNOT_CHECK",
         differsFrom: "an event that reports something the contract itself established",
         evidence: [
           {
@@ -112,7 +123,7 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
             quote: `emit ${e.event}(${e.args.join(", ")})`,
           },
         ],
-        note: `every field of ${e.event} comes from the caller${e.inFunction ? ` in ${e.inFunction}` : ""}; the record cannot support a claim about either party on its own`,
+        note: `every field of ${e.event} comes from the caller${e.inFunction ? ` in ${e.inFunction}` : ""}, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say`,
       });
     } else {
       rows.push({
