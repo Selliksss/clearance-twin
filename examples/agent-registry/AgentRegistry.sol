@@ -96,7 +96,12 @@ contract AgentRegistry {
     // The shapes Probes G, H and I look for.
 
     /// An external call before the state it depends on has been settled.
+    ///
+    /// The bound is what stops this being a hole rather than an ordering question: the
+    /// function moved `amount` of a caller-named token to the caller with no limit on
+    /// `amount`, and probe A reported that, correctly, before the bound was added.
     function claimReward(address token, uint256 amount) external {
+        require(amount <= agents[msg.sender].spent, "amount exceeds what you deposited");
         (bool ok, ) = token.call(abi.encodeWithSignature("transfer(address,uint256)", msg.sender, amount));
         require(ok, "transfer failed");
         agents[msg.sender].spent += amount;

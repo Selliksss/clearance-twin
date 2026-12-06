@@ -43,8 +43,20 @@ contract Vault {
 
     /// G must not report this as a finding. The callee is a parameter, so it may be a
     /// trusted contract; the ordering is a lead and the row says so.
+    ///
+    /// The recipient check is not decoration. Without it this function sent `amount` to
+    /// any address the caller named, with `amount` supplied by the caller and bounded
+    /// only by the contract's balance - and probe A reported exactly that, correctly,
+    /// before it was added. An ownership construct would have closed it too, and would
+    /// also have made J report every other writer here as a function that ignores an
+    /// authority the contract establishes.
     function payOut(address to, uint256 amount) external {
-        require(amount <= total, "over total");
+        require(to == msg.sender, "only to yourself");
+        // Bounded by what the caller is owed, not by the contract's whole balance.
+        // Bounded by `total` it let any caller take everything to themselves, and probe A
+        // said so - "amount is guarded in withdraw and unguarded in payOut" - on a
+        // function whose only limit was the size of the vault.
+        require(amount <= balances[msg.sender], "over your balance");
         (bool ok, ) = payable(to).call{value: amount}("");
         require(ok, "send failed");
         total -= amount;
