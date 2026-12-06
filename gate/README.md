@@ -32,6 +32,7 @@ point at.
 | | |
 |---|---|
 | Gate, Base mainnet | `0x06504d0C215027876f9B87468e7F1CE34389a419` |
+| Live endpoint | `https://gate.95-179-249-64.sslip.io` |
 | Registry it reads | `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432` |
 | Asset | USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
 | Deployed | 2026-12-05 |
@@ -72,6 +73,16 @@ forge test --match-contract GateOnBaseFork    # with BASE_RPC_URL set
 node gate/server.mjs --port 8402 --contract 0x06504d0C215027876f9B87468e7F1CE34389a419
 curl 'http://127.0.0.1:8402/resource?agentId=1'      # 402, with the price
 ```
+
+Or against the deployed one, which is the same code:
+
+```sh
+curl 'https://gate.95-179-249-64.sslip.io/resource?agentId=1'   # 402
+```
+
+The endpoint is public and unauthenticated on purpose: the payment condition is a live
+read of a registry anyone can read, so there is nothing to log in to. It holds no keys
+and does not sign settlements - the gate contract does the moving.
 
 ## What this does not do
 
