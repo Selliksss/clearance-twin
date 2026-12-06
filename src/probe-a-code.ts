@@ -9,7 +9,7 @@
  * move, and is missing on the path where it does.
  */
 import type { Evidence, Row } from "./types.ts";
-import { extractFunctions, guardMentions, type SourceFunction } from "./source.ts";
+import { extractFunctions, guardMentions, type Guard, type SourceFunction } from "./source.ts";
 
 /** Words that mean a function moves value. */
 const MOVES_VALUE = /\b(transfer|send|pay|payout|withdraw|refund|release|settle|claim|mint|burn|swap|debit|credit)\b/i;
@@ -32,9 +32,22 @@ function isProductCode(file: string): boolean {
   return !NOT_PRODUCT.test(file);
 }
 
-/** The directory a file sits in. Siblings have to be the same module's business. */
-function dirOf(p: string): string {
-  return p.slice(0, p.lastIndexOf("/"));
+/**
+ * Whether two functions are close enough to be the same operation written twice.
+ *
+ * This was a directory comparison and the first run against an unfamiliar target
+ * showed why that is too loose: `UniswapV2ERC20.transfer` and `UniswapV2Pair.swap`
+ * both live in `contracts/` and both take a `to`, so they were paired and the
+ * ERC20 was reported as an unguarded sibling of the AMM. They are two contracts
+ * doing two different jobs, and the shared parameter name is a coincidence of the
+ * domain's vocabulary.
+ *
+ * Every reference case is inside one file: release against refund, tipPage against
+ * buyListing. Same file is the honest proxy for "the same module's business", and a
+ * pair split across files is not something this probe has evidence for.
+ */
+function sameModule(a: string, b: string): boolean {
+  return a === b;
 }
 
 function movesValue(f: SourceFunction): boolean {
@@ -58,13 +71,50 @@ function movesValue(f: SourceFunction): boolean {
  */
 function plausibleSiblings(a: SourceFunction, b: SourceFunction): boolean {
   if (!isProductCode(a.file) || !isProductCode(b.file)) return false;
-  if (dirOf(a.file) !== dirOf(b.file)) return false;
+  if (!sameModule(a.file, b.file)) return false;
   return movesValue(a) || movesValue(b);
 }
 
 /** Guards in `f` that test `param`. */
 function guardsOn(f: SourceFunction, param: string) {
   return f.guards.filter((g) => guardMentions(g, param));
+}
+
+/**
+ * Guards that `f` reaches one or more internal calls down.
+ *
+ * The first run against an unfamiliar target reported `transfer(to, value)` as an
+ * unguarded sibling of `swap`, and the guard was there all along: `transfer`
+ * delegates to `_transfer`, and `_transfer` is where `to != address(0)` is
+ * required. A thin wrapper over a guarded internal function is not an unguarded
+ * function, and calling it one is the same unearned finding in a new costume.
+ *
+ * Depth is bounded because the call graph here is a name match, not a resolution,
+ * and a self-recursive function would otherwise loop forever. Two levels covers
+ * the wrapper shape, which is the one that occurs.
+ */
+function guardsReached(f: SourceFunction, param: string, all: SourceFunction[], depth = 2): Guard[] {
+  const direct = guardsOn(f, param);
+  if (direct.length > 0 || depth === 0) return direct;
+
+  // Function names called from the body, matched against the target's own
+  // functions. This is deliberately a name match: without a compiler there is no
+  // reliable way to tell a call from a same-named local, and a name that matches
+  // nothing simply contributes nothing.
+  const called = new Set<string>();
+  const re = /\b([A-Za-z_][A-Za-z0-9_]*)\s*\(/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(f.body)) !== null) {
+    if (m[1] !== f.name) called.add(m[1]!);
+  }
+
+  for (const callee of all) {
+    if (!called.has(callee.name)) continue;
+    if (callee.name === f.name) continue;
+    const deeper = guardsReached(callee, param, all, depth - 1);
+    if (deeper.length > 0) return deeper;
+  }
+  return [];
 }
 
 /**
@@ -171,7 +221,7 @@ function payeeOf(f: SourceFunction): Payee | null {
  */
 function payeeMismatch(a: SourceFunction, b: SourceFunction): boolean {
   if (!isProductCode(a.file) || !isProductCode(b.file)) return false;
-  if (dirOf(a.file) !== dirOf(b.file)) return false;
+  if (!sameModule(a.file, b.file)) return false;
   if (!movesValue(a) || !movesValue(b)) return false;
 
   const pa = payeeOf(a);
@@ -215,12 +265,13 @@ export function probeACode(fns: SourceFunction[]): Row[] {
     const unguarded = new Map<SourceFunction, SourceFunction[]>();
 
     for (const guarded of group) {
-      if (guardsOn(guarded, param).length === 0) continue;
+      if (guardsReached(guarded, param, fns).length === 0) continue;
 
       for (const bare of group) {
         if (bare === guarded) continue;
-        // Skip if the other side guards this same parameter in any way.
-        if (guardsOn(bare, param).length > 0) continue;
+        // Skip if the other side guards this parameter, directly or through an
+        // internal call it makes. A guard one call down is not a missing guard.
+        if (guardsReached(bare, param, fns).length > 0) continue;
         // Skip the same declaration seen twice.
         if (bare.file === guarded.file && bare.line === guarded.line) continue;
         // Skip pairs that share nothing but a common word. Without this the probe
@@ -235,7 +286,7 @@ export function probeACode(fns: SourceFunction[]): Row[] {
     }
 
     for (const [bare, guards] of unguarded) {
-      const g = guardsOn(guards[0]!, param)[0]!;
+      const g = guardsReached(guards[0]!, param, fns)[0]!;
       // The class is a guard missing on a path that moves value. If the unguarded
       // side only reads, a missing guard there is not a security claim, and saying
       // otherwise would be exactly the unearned finding this harness exists to catch.
@@ -257,7 +308,7 @@ export function probeACode(fns: SourceFunction[]): Row[] {
           quote: `${bare.signature} - no guard on ${param}`,
         },
         ...guards.slice(0, 3).map((sibling) => {
-          const sg = guardsOn(sibling, param)[0]!;
+          const sg = guardsReached(sibling, param, fns)[0]!;
           return {
             kind: "source" as const,
             location: `${sibling.file}:${sibling.line}`,
