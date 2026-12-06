@@ -206,7 +206,15 @@ export async function readProse(root: string, maxFiles = 40): Promise<Array<{ pa
   }
 
   const st = await stat(root).catch(() => null);
-  if (st?.isFile()) return [{ path: root, text: await readFile(root, "utf8") }];
+  if (st?.isFile()) {
+    // A single file is only prose if it is prose. Reading it regardless of
+    // extension made a lone `.sol` target answer with its own `require(...)`
+    // lines presented as the project's published promises, which is the one
+    // thing this probe must never do: it read the code as the claim about the
+    // code. Found by pointing the harness at the escrow fixture, whose file is
+    // the only thing there.
+    return isProseFile(root) ? [{ path: root, text: await readFile(root, "utf8") }] : [];
+  }
   await walk(root);
   return out;
 }
