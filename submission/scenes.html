@@ -16,16 +16,16 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family
 .pl{left:90px}.pr{right:90px}
 .hd{font-size:23px;font-weight:600;letter-spacing:.15em;color:var(--muted);margin-bottom:24px}
 .hd b{color:var(--ice);font-weight:600}
-.row{display:flex;align-items:center;justify-content:space-between;padding:17px 26px;margin-bottom:13px;background:var(--well);border:2px solid var(--line);border-radius:15px;font-size:28px;font-weight:600}
-.row .a{font-family:"JetBrains Mono";font-weight:700;font-size:33px}
-.row .s{font-size:19px;color:var(--muted);font-family:"JetBrains Mono";font-weight:400}
+.row{display:flex;align-items:center;justify-content:space-between;padding:17px 26px;margin-bottom:13px;background:var(--well);border:2px solid var(--line);border-radius:15px;font-size:26px;font-weight:600}
+.row .a{font-family:"JetBrains Mono";font-weight:700;font-size:30px}
+.row .s{font-size:18px;color:var(--muted);font-family:"JetBrains Mono";font-weight:400}
 .plus{color:var(--ok)}.minus{color:var(--loss)}.warn{color:var(--haz)}
-.code{background:var(--well);border:2px solid var(--line);border-radius:16px;padding:22px 26px;font-family:"JetBrains Mono";font-size:24px;line-height:1.5;margin-bottom:16px;white-space:pre-wrap;word-break:break-word}
-.code.sm{font-size:21px;line-height:1.45}
+.code{background:var(--well);border:2px solid var(--line);border-radius:16px;padding:20px 24px;font-family:"JetBrains Mono";font-size:22px;line-height:1.5;margin-bottom:14px;white-space:pre-wrap;word-break:break-word}
+.code.sm{font-size:20px;line-height:1.45}
 .fn{color:var(--acct);font-weight:600}
 .guard{color:var(--ok);font-weight:700}
 .noguard{color:var(--loss);font-weight:700}
-.chip{display:inline-flex;align-items:center;gap:12px;background:rgba(46,229,157,.12);border:2px solid var(--ok);color:var(--ok);border-radius:999px;padding:9px 24px;font-size:26px;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:12px;background:rgba(46,229,157,.12);border:2px solid var(--ok);color:var(--ok);border-radius:999px;padding:9px 24px;font-size:25px;font-weight:600}
 .chip.bad{background:rgba(255,61,85,.12);border-color:var(--loss);color:var(--loss)}
 .chip.warnc{background:rgba(255,196,0,.12);border-color:var(--haz);color:var(--haz)}
 .title{position:absolute;left:0;right:0;top:824px;text-align:center;font-size:54px;font-weight:700;letter-spacing:-.025em;line-height:1.14;padding:0 130px}
@@ -40,75 +40,83 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family
   <div id="grid"></div>
   <div id="glow"></div>
 
-  <!-- SCENE 1 : the finding -->
+  <!-- SCENE 1 : a real finding, on code that lost $150M -->
   <div class="scene" id="s1">
     <div class="brand"><span class="disc"></span> CLEARANCE · PROBES</div>
-    <div class="cmd">$ probes fixtures/escrow.sol</div>
+    <div class="cmd">$ node --experimental-strip-types src/cli.ts WalletLibrary.sol</div>
     <div class="panel pl">
-      <div class="hd"><b>RELEASE - THE PATH WHERE MONEY MOVES</b></div>
-      <div class="code sm">function <span class="fn">release</span>(uint256 id, address payer) {</div>
-      <div class="code sm">  <span class="guard">require(msg.sender == payer, "not the payer")</span>;</div>
-      <div class="code sm">  <span class="guard">require(amountOf[id] &gt; 0, "nothing to release")</span>;</div>
-      <div class="code sm">  payable(payerOf[id]).transfer(amountOf[id]); }</div>
-      <div style="margin-top:10px"><span class="chip">guarded on payer</span></div>
+      <div class="hd"><b>LINE 108 - THE WRITE IS HERE, AT 117</b></div>
+      <div class="code sm"><span class="fn">initMultiowned</span>(address[] _owners, uint _required) {</div>
+      <div class="code sm">  m_numOwners = _owners.length + 1;</div>
+      <div class="code sm">  m_owners[1] = uint(msg.sender);</div>
+      <div class="code sm">  <span class="guard">m_required = _required;</span>   &lt;- 117</div>
+      <div class="code sm">}</div>
+      <div style="margin-top:8px"><span class="chip">the guard, as declared</span></div>
     </div>
     <div class="panel pr">
-      <div class="hd"><b>REFUND - THE PATH WHERE IT MOVES TOO</b></div>
-      <div class="code sm">function <span class="fn">refund</span>(uint256 id, address payer) {</div>
-      <div class="code sm">  <span class="noguard">// no guard on payer</span></div>
-      <div class="code sm">  payable(payer).transfer(amountOf[id]); }</div>
-      <div class="code sm" style="border-color:rgba(255,61,85,.5)">same parameter. same value leaving.</div>
-      <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px;align-items:flex-start">
-        <span class="chip bad">payer unguarded</span>
-        <span class="chip bad">value leaves anyway</span>
-      </div>
+      <div class="hd"><b>LINE 233 - READS IT AS A SPEND LIMIT</b></div>
+      <div class="code sm">if ((_data.length == 0 &amp;&amp; underLimit(_value))</div>
+      <div class="code sm">    || <span class="noguard">m_required == 1</span>) {</div>
+      <div class="code sm">  if (!m_owners[1].send(_value)) throw;</div>
+      <div class="code sm">}</div>
+      <div class="code sm" style="border-color:rgba(255,61,85,.5)">1 finding(s), 9 ok, 12 cannot check</div>
+      <div style="margin-top:8px"><span class="chip bad">any caller rewrites the limit</span></div>
     </div>
-    <div class="title">The guard sits on <span class="g">release</span>. It is missing on <span class="q">refund</span>.</div>
-    <div class="fine">Both functions move value. Same parameter. One checks it, the other does not. Reported as FINDING, with the file and line of both sides.</div>
+    <div class="title">The field is written as a <span class="g">quorum</span>. It is read as a <span class="q">spend limit</span>.</div>
+    <div class="fine">Parity wallet library. Public source, cloned live. The tool reads it without a compiler, and reports the file and the line of both sides.</div>
   </div>
 
-  <!-- SCENE 2 : the tests -->
+  <!-- SCENE 2 : the tool every auditor uses cannot read this file -->
   <div class="scene" id="s2">
     <div class="brand"><span class="disc"></span> CLEARANCE · PROBES</div>
-    <div class="cmd">$ node --test tests/</div>
+    <div class="cmd">$ slither WalletLibrary.sol   &nbsp;vs&nbsp;   $ clearance WalletLibrary.sol</div>
     <div class="panel pl">
-      <div class="hd"><b>WHAT IS PINNED</b></div>
-      <div class="row"><span>a guard on one sibling, not the other</span><span class="a plus">pass</span></div>
-      <div class="row"><span>the same guard on both siblings</span><span class="a plus">pass</span></div>
-      <div class="row"><span>a commented-out guard is not a guard</span><span class="a plus">pass</span></div>
-      <div class="row"><span>a read-only function is not a finding</span><span class="a plus">pass</span></div>
-      <div style="margin-top:14px"><span class="chip">a field with no sibling is not compared</span></div>
+      <div class="hd"><b>SLITHER - THE AUDIT STANDARD</b></div>
+      <div class="code sm">Error: Source file requires different</div>
+      <div class="code sm">compiler version</div>
+      <div class="code sm">Compilation failed.</div>
+      <div class="code sm">$ echo $?  -&gt;  1</div>
+      <div class="code sm" style="border-color:rgba(255,61,85,.5)">grep -c initMultiowned slither.txt  -&gt;  0</div>
+      <div style="margin-top:8px"><span class="chip bad">the file was never read</span></div>
     </div>
     <div class="panel pr">
-      <div class="hd"><b>THE RULE THAT MATTERS MOST</b></div>
-      <div class="code">a verdict with no evidence<br>is <span class="noguard">not printed</span>.<br><br>it is dropped, and counted.</div>
-      <div class="code">where the tool cannot decide,<br>it says <span class="warn">cannot check</span>.<br><br>it never reports a pass<br>it did not earn.</div>
-      <div style="margin-top:10px"><span class="chip">11 of 11 pass</span></div>
+      <div class="hd"><b>CLEARANCE - SAME FILE, NO COMPILER</b></div>
+      <div class="code sm">probe  surface                  verdict   evidence</div>
+      <div class="code sm">-----  -----------------------  --------  --------</div>
+      <div class="code sm">K      initMultiowned(address[])  <span class="noguard">FINDING</span>   :108 (:233)</div>
+      <div class="code sm" style="border-color:rgba(46,229,157,.45)">1 finding(s), 9 ok, 12 cannot check</div>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+        <span class="chip">reads the source directly</span>
+        <span class="chip">says cannot check when it cannot</span>
+      </div>
     </div>
-    <div class="title">The tool holds itself to the standard it <span class="g">measures others against</span>.</div>
-    <div class="fine">A tool that reports a claim it cannot back is committing the same defect it exists to find.</div>
+    <div class="title">It never calls a compiler. That is why it <span class="g">read a file Slither could not</span>.</div>
+    <div class="fine">Slither is excellent and it is what an audit firm uses. This is the narrow case it drops: a source that predates a change in the language.</div>
   </div>
 
-  <!-- SCENE 3 : the honest negative -->
+  <!-- SCENE 3 : the live gate on Base, verifiable from the chain -->
   <div class="scene" id="s3">
-    <div class="brand"><span class="disc"></span> CLEARANCE · PROBES</div>
-    <div class="cmd">$ probes /tmp/biq.json</div>
+    <div class="brand"><span class="disc"></span> CLEARANCE · GATE</div>
+    <div class="cmd">$ curl -i 'https://gate.95-179-249-64.sslip.io/resource?agentId=1'</div>
     <div class="panel pl">
-      <div class="hd"><b>A REAL SPEC, 128 KB, FROM A LIVE SERVICE</b></div>
-      <div class="code sm">probe  surface            verdict        evidence</div>
-      <div class="code sm">-----  -----------------  -------------  --------</div>
-      <div class="code sm">A      GET /api/x402/v1/…  <span class="warn">CANNOT_CHECK</span></div>
-      <div class="code sm">0 finding(s), 0 ok, 1 cannot check</div>
-      <div style="margin-top:14px"><span class="chip warnc">nothing claimed</span></div>
+      <div class="hd"><b>UNPAID - THE PRICE, ON BASE MAINNET</b></div>
+      <div class="code sm">HTTP/1.1 <span class="warn">402 Payment Required</span></div>
+      <div class="code sm">{ "x402Version": 1,</div>
+      <div class="code sm">  "accepts": [{ "scheme": "exact",</div>
+      <div class="code sm">    "network": <span class="fn">"eip155:8453"</span>,</div>
+      <div class="code sm">    "asset": USDC, "maxAmountRequired": "10000" }] }</div>
+      <div style="margin-top:8px"><span class="chip warnc">pays whoever the registry names</span></div>
     </div>
     <div class="panel pr">
-      <div class="hd"><b>WHY THIS IS THE RIGHT ANSWER</b></div>
-      <div class="code sm">"slug" appears in 3 operations and<br>none of them states a constraint,<br>so there is nothing to compare.</div>
-      <div class="code sm">A spec declares the <span class="fn">shape</span> of a request.<br>A rule about who may send it<br>lives in the <span class="fn">code</span>.</div>
-      <div style="margin-top:10px"><span class="chip">so the probe reads code</span></div>
+      <div class="hd"><b>PAID - THE VERDICT, WRITTEN ON CHAIN</b></div>
+      <div class="code sm">agent 1  Accepted       block 66911968</div>
+      <div class="code sm">agent 3  WalletCleared  block 66912053</div>
+      <div class="code sm">ok  record hash / registry at block / gate event</div>
+      <div class="code sm" style="border-color:rgba(46,229,157,.45)">reproduces from the chain alone</div>
+      <div style="margin-top:8px"><span class="chip">no server needed to check it</span></div>
     </div>
-    <div class="title">It found nothing, and said so, instead of <span class="h">inventing a finding</span>.</div>
-    <div class="fine">This run is why Probe A reads source and not specifications. The negative result is what changed the design.</div>
+    <div class="title">The payer cannot choose the recipient. <span class="g">The registry does</span>.</div>
+    <div class="fine">Live on Base. The refusal is a verdict on the record, not a revert. Both records re-verify from the chain, offline, with no trust in the server that wrote them.</div>
   </div>
 
   <div id="vig"></div>
