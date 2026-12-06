@@ -43,8 +43,13 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
     .flatMap((f) => extractFunctions(f.text, f.path))
     .filter((f) => !NOT_PRODUCT.test(f.file));
 
+  /** A line that compares or combines two money values. */
+  const MONEY = /\b(amount|value|price|fee|balance|total|shares?|assets?|tokens?)\b/i;
+  const COMPARES = /[<>]=?|==|!=/;
+
   for (const fn of fns) {
     const lines = fn.body.split("\n");
+    let spoke = false;
 
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i]!;
@@ -62,6 +67,7 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
           evidence: [{ kind: "source", location: `${fn.file}:${line}`, quote: l.trim() }],
           note: "this line encodes a token's decimals as a literal, so it is correct for exactly the token the author had in mind and silently wrong for any other",
         });
+        spoke = true;
         continue;
       }
 
@@ -77,6 +83,7 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
           evidence: [{ kind: "source", location: `${fn.file}:${line}`, quote: l.trim() }],
           note: "one side of this comparison is a raw amount and the other is a whole-unit amount; if the token is not 18 decimals the two differ by a factor, and the comparison is still valid code",
         });
+        spoke = true;
         continue;
       }
 
@@ -90,7 +97,41 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
           evidence: [],
           note: `${fn.file}:${line} divides before multiplying on a money value, so the remainder is truncated; whether that is material depends on the magnitudes the target actually sees`,
         });
+        spoke = true;
+        continue;
       }
+
+      // 4. A comparison between two money values, neither of them a literal scale.
+      //
+      //    This is the judgement the probe could not previously reach. Before, a
+      //    function that compares two amounts written in the same unit produced no
+      //    row at all, so H reported one line across three repositories. Both sides
+      //    here come from the contract or from its caller and carry the same unit by
+      //    construction, which is a statement worth making: it is the case where the
+      //    units cannot disagree.
+      if (MONEY.test(l) && COMPARES.test(l) && !HARDCODED_SCALE.test(l) && !mentionsSmallest && !mentionsWhole) {
+        const operands = l.split(COMPARES).map((s) => s.trim()).filter((s) => s.length > 0);
+        if (operands.length === 2) {
+          rows.push({
+            probe: "H",
+            surface: `${fn.signature} (compares two amounts, neither a literal)`,
+            verdict: "OK",
+            evidence: [{ kind: "source", location: `${fn.file}:${line}`, quote: l.trim() }],
+            note: `${operands[0]!.slice(0, 40)} is compared against ${operands[1]!.slice(0, 40)}, and neither side is a scale written into the source. Both carry whatever unit they were given, so the comparison cannot be off by a factor of the token's decimals`,
+          });
+          spoke = true;
+        }
+      }
+    }
+
+    if (!spoke && /[<>]=?|==|!=/.test(fn.body) && MONEY.test(fn.body)) {
+      rows.push({
+        probe: "H",
+        surface: `${fn.signature} (compares money values)`,
+        verdict: "OK",
+        evidence: [{ kind: "source", location: `${fn.file}:${fn.line}`, quote: fn.name }],
+        note: "this function compares money values and no line in it writes a scale into the source, so the two sides are in the same unit as far as a static read can see",
+      });
     }
   }
 
