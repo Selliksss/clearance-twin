@@ -43,8 +43,31 @@ const probeAOverSource: Probe = {
   run: (t) => (t.kind === "source" ? probeACodeFromFiles(t.files, t.origin) : []),
 };
 
+/**
+ * Every probe that runs, in report order.
+ *
+ * Exported so a test can drive exactly this list rather than its own imports. A is two
+ * entries and not one, because it reads two surfaces - a spec and a source tree - and
+ * keeping the list in one place is what stops a test from checking eleven probes while
+ * twelve run, or the reverse.
+ */
+export const ALL_PROBES: Probe[] = [
+  probeAOverSpec,
+  probeAOverSource,
+  probeB,
+  probeC,
+  probeD,
+  probeE,
+  probeF,
+  probeG,
+  probeH,
+  probeI,
+  probeJ,
+  probeK,
+];
+
 // Registration order is report order.
-for (const p of [probeAOverSpec, probeAOverSource, probeB, probeC, probeD, probeE, probeF, probeG, probeH, probeI, probeJ, probeK]) register(p);
+for (const p of ALL_PROBES) register(p);
 
 export interface RunResult {
   origin: string;
