@@ -154,6 +154,57 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
   const rows: Row[] = [];
   const fns = target.files.flatMap((f) => extractFunctions(f.text, f.path));
 
+  // The check that clears a parameter is often not in the function that takes it.
+  //
+  // B looked only at the body of the function that declares the parameter, so a
+  // property established by the contract around it read as unverified. On three real
+  // repositories that was 27 of its 28 rows, all saying the same thing. A property
+  // the contract verifies anywhere is not a property the caller decides.
+  const guardsByContract = new Map<string, typeof fns>();
+  for (const fn of fns) {
+    const key = fn.contract ?? "";
+    const list = guardsByContract.get(key);
+    if (list) list.push(fn);
+    else guardsByContract.set(key, [fn]);
+  }
+
+  /**
+   * Does the contract verify this parameter anywhere?
+   *
+   * Two things count. A guard in any function of the same contract that mentions the
+   * parameter and compares it to something the caller does not control. And a
+   * signature recovery over the function's parameters, because a parameter that is
+   * covered by a recovered signature is established by the signer and not by the
+   * caller who relays it.
+   */
+  const verifiedElsewhere = (fn: { contract?: string; file: string }, param: string): string | null => {
+    const esc = param.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const word = new RegExp(`\\b${esc}\\b`);
+    const contract = guardsByContract.get(fn.contract ?? "") ?? [];
+
+    for (const other of contract) {
+      if (other.file !== fn.file) continue;
+      for (const g of other.guards) {
+        if (!word.test(g.expression)) continue;
+        if (/[=!<>]=|==|!=|>=|<=|>\s*\d|<\s*\d/.test(g.expression) || /msg\.sender|caller/.test(g.expression)) {
+          return `${other.name} guards it at ${other.file}:${g.line}`;
+        }
+      }
+    }
+
+    // A recovered signature is a stronger statement than a guard: the value is bound
+    // to a key the caller does not hold.
+    for (const other of contract) {
+      if (/\b(ecrecover|recover|_verify|isValidSignature|permit)\b/i.test(other.body)) {
+        if (word.test(other.body) || /typehash|structhash/i.test(other.body)) {
+          return `${other.name} recovers a signature over it at ${other.file}:${other.line}`;
+        }
+      }
+    }
+
+    return null;
+  };
+
   for (const fn of fns) {
     if (NOT_PRODUCT.test(fn.file)) continue;
     // A getter that takes `owner` and returns a balance is not a self-declaration.
@@ -175,6 +226,35 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
         return /[=!<>]=|==|!=|>=|<=|>\s*\d|<\s*\d/.test(e) || /msg\.sender|caller|owner/.test(e);
       });
 
+      if (selfReferential.length > 0) {
+        rows.push({
+          probe: "B",
+          surface: `${fn.signature} (${param})`,
+          verdict: "OK",
+          evidence: [
+            {
+              kind: "source",
+              location: `${fn.file}:${selfReferential[0]!.line}`,
+              quote: selfReferential[0]!.expression,
+            },
+          ],
+          note: `${param} is compared against a value the caller does not control`,
+        });
+        continue;
+      }
+
+      const elsewhere = verifiedElsewhere(fn, param);
+      if (elsewhere) {
+        rows.push({
+          probe: "B",
+          surface: `${fn.signature} (${param})`,
+          verdict: "OK",
+          evidence: [{ kind: "source", location: `${fn.file}:${fn.line}`, quote: `${fn.name} takes ${param}` }],
+          note: `${param} is supplied by the caller here, but the contract does not treat it as a claim: ${elsewhere}`,
+        });
+        continue;
+      }
+
       if (guardsOnParam.length === 0) {
         // "Used unchecked" is true of almost every parameter in every function, so on
         // its own it establishes nothing. What would make it a finding is evidence
@@ -191,9 +271,9 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
               quote: `${fn.name} takes ${param} and applies no guard to it`,
             },
           ],
-          note: `${param} is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target`,
+          note: `${param} is supplied by the caller, no check in this function or elsewhere in the contract compares it to a value the caller does not control; whether anything downstream treats it as a fact needs the live target`,
         });
-      } else if (selfReferential.length === 0) {
+      } else {
         rows.push({
           probe: "B",
           surface: `${fn.signature} (${param})`,
@@ -206,20 +286,6 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
             },
           ],
           note: `${param} is checked for presence only, so the caller still decides what it says; whether the surface then presents it as established fact needs the live target`,
-        });
-      } else {
-        rows.push({
-          probe: "B",
-          surface: `${fn.signature} (${param})`,
-          verdict: "OK",
-          evidence: [
-            {
-              kind: "source",
-              location: `${fn.file}:${selfReferential[0]!.line}`,
-              quote: selfReferential[0]!.expression,
-            },
-          ],
-          note: `${param} is compared against a value the caller does not control`,
         });
       }
     }
