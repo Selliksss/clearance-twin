@@ -20,6 +20,47 @@ See [`SPEC.md`](SPEC.md) for the full specification.
 
 ---
 
+## Run it
+
+Node 22 or later. No compiler, no toolchain, no account, no network.
+
+```bash
+git clone https://github.com/Selliksss/clearance-twin
+cd clearance-twin
+node --experimental-strip-types src/cli.ts examples/voicescape-pair
+```
+
+That prints the reference case: one function pays the address it was handed, its twin
+resolves the payee from a registry, and the row names both with their lines. To see what
+the probes are:
+
+```bash
+node --experimental-strip-types src/cli.ts --list
+```
+
+To point it at anything else - a contract, a directory, an OpenAPI document or a
+repository URL:
+
+```bash
+node --experimental-strip-types src/cli.ts path/to/target
+node --experimental-strip-types src/cli.ts --json path/to/target
+```
+
+`--json` emits the same rows as data. Every row carries its verdict and the evidence for
+it, and `cannot check` is a verdict, not an error.
+
+### Where things are
+
+| Path | What it holds |
+|---|---|
+| `src/` | The probe engine and the eleven probes |
+| `tests/` | 105 tests. `npm test` |
+| `fixtures/` | Raw inputs for unit tests - one contract, one OpenAPI document |
+| `examples/` | Nine targets for the CLI, one per shape a probe looks for |
+| `runs/` | The reports behind every number in this README |
+
+---
+
 ## Status
 
 The event build window ran **3 to 6 December 2026**, and the work done inside it is
