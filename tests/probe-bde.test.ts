@@ -124,10 +124,18 @@ test("C calls a rule kept when the code states it and checks it", async () => {
   // NatSpec and the check messages as well as the README, every row this probe
   // produced was CANNOT_CHECK, which is a probe that cannot say anything.
   const rows = await probeC.run(solTarget);
-  const fee = rows.find((r) => r.surface.includes("fee"));
-  assert.ok(fee, "the fee promise should be examined");
-  assert.equal(fee!.verdict, "OK");
-  assert.notEqual(fee!.verdict, "FINDING");
+  // The kept-rules judgement is one row for the target, not one per rule. A repository
+  // that documents itself produced 333 rows on Safe, 307 of them NatSpec, and those are
+  // one claim with 333 instances rather than 333 pieces of work. The count and the first
+  // rule by name carry the same information.
+  const kept = rows.find((r) => r.verdict === "OK");
+  assert.ok(kept, `expected the kept-rules row, got: ${rows.map((r) => r.surface).join(" | ")}`);
+  assert.match(kept!.surface, /statement\(s\) about itself are also checked in code/);
+  assert.notEqual(kept!.verdict, "FINDING");
+  // A negative result's evidence is the count, and the row names where the first rule
+  // is stated and where it is checked.
+  assert.match(kept!.note, /^\d+ of the \d+ statement\(s\)/);
+  assert.match(kept!.note, /stated at .*:\d+ and checked at /);
 });
 
 // ---------------------------------------------------------------- Probe D
