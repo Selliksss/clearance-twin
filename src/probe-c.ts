@@ -191,29 +191,51 @@ async function overSource(target: Extract<Target, { kind: "source" }>): Promise<
     ];
   }
 
+  // One row per claim, not one per rule.
+  //
+  // This probe reads the target's own prose, its comments and its check messages, and
+  // a repository that documents itself produces one rule per sentence: 333 rows on
+  // Safe, 307 of them NatSpec comments. Those are not 333 findings and they are not
+  // 333 pieces of work. They are one judgement with 333 instances, and a reader who
+  // counts rows is then wrong about the tool by two orders of magnitude. The count,
+  // the sources and the first few rules by name carry the same information in two rows.
+  const checked: Array<{ where: string; text: string; source: string; touched: string }> = [];
+  const unbacked: Array<{ where: string; text: string; source: string }> = [];
+
   for (const rule of rules) {
     const touch = codeTouches(fns, rule.subject);
+    if (touch.found) checked.push({ where: rule.where, text: rule.text, source: rule.source, touched: touch.where ?? rule.where });
+    else unbacked.push({ where: rule.where, text: rule.text, source: rule.source });
+  }
 
-    if (touch.found) {
-      // The code both states the rule and checks it. That is a judgement this probe
-      // can reach without a live target, and it is the first one C has ever been able
-      // to reach: before this, every row was CANNOT_CHECK.
-      rows.push({
-        probe: "C",
-        surface: `${rule.source}: ${rule.subject.slice(0, 70)}`,
-        verdict: "OK",
-        evidence: [{ kind: "source", location: rule.where, quote: rule.text.slice(0, 160) }],
-        note: `stated at ${rule.where} and checked at ${touch.where}. Whether the check fires on every path needs the live target, but the rule is not unenforced in the files read`,
-      });
-    } else {
-      rows.push({
-        probe: "C",
-        surface: `${rule.source}: ${rule.subject.slice(0, 70)}`,
-        verdict: "CANNOT_CHECK",
-        evidence: [{ kind: "source", location: rule.where, quote: rule.text.slice(0, 160) }],
-        note: `stated at ${rule.where} and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see`,
-      });
-    }
+  if (checked.length > 0) {
+    const f = checked[0]!;
+    rows.push({
+      probe: "C",
+      surface: `(${checked.length} of ${rules.length} statement(s) about itself are also checked in code)`,
+      verdict: "OK",
+      evidence: [{ kind: "source", location: f.where, quote: f.text.slice(0, 160) }],
+      note: `${checked.length} of the ${rules.length} statement(s) this target makes about itself are also checked in the code, so the rule is not unenforced in the files read. The first is stated at ${f.where} and checked at ${f.touched}. Whether each check fires on every path needs the live target`,
+    });
+  }
+
+  // The leads stay individual, and that is the difference from H.
+  //
+  // H asks a yes/no question - are this target's comparisons in the same unit - and its
+  // answer is one claim with a count. C produces a *list*: each promise that no check
+  // backs is a separate thing somebody might act on, so collapsing them into one row
+  // would throw away the only thing the row is for. They are leads that name the
+  // promise and where it is stated, never findings, because silence in the files read
+  // is not a contradiction - the rule may be kept in a dependency, a config or at
+  // runtime.
+  for (const u of unbacked) {
+    rows.push({
+      probe: "C",
+      surface: `${u.source}: ${u.text.slice(0, 70)}`,
+      verdict: "CANNOT_CHECK",
+      evidence: [{ kind: "source", location: u.where, quote: u.text.slice(0, 160) }],
+      note: `stated at ${u.where} and no check in the files read mentions it. A lead for the live target rather than a contradiction, because the rule may be kept somewhere this read cannot see`,
+    });
   }
 
   return rows;
