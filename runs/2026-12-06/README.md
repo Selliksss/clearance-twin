@@ -48,13 +48,22 @@ defect**:
 
 | Probe | What it found |
 |---|---|
+| K | `WalletLibrary.initMultiowned` - the Parity wallet library, about $150M |
+| K | `Rubixi.DynamicPyramid` and `Missing.IamMissing` - both instances of the wrong-constructor-name bug |
+| K | `RaceCondition.buy`, `Unprotected.changeOwner`, `Overflow.add` |
 | G | The DAO's `refund` - the reentrancy that drained about $60M and split Ethereum |
-| G | `DAO_source_code` again, and `Reentrancy.sol:withdrawBalance` |
-| G | `PrivateBank.CashOut`, a honeypot |
-| K | `Missing.IamMissing()` - the wrong-constructor-name bug, where the contract is `Missing` and the function that sets the owner is `IamMissing`, so anyone who calls it takes the contract |
-| K | `RaceCondition.buy`, `Unprotected.changeOwner` |
-| J | `Unprotected.changeOwner` |
+| G | `Reentrancy.sol:withdrawBalance`, `PrivateBank.CashOut` |
+| A | `SpankChain` `consensusCloseChannel` and `byzantineCloseChannel` |
+| J | `KingOfTheEtherThrone.claimThrone`, `Unprotected.changeOwner` |
 | F | `SpankChain.substring` |
+
+Fifteen findings, and the second run of the corpus is where most of them came from. The
+first run missed the Parity wallet library and Rubixi because `guardsIn` read `require`,
+`assert` and `revert` and nothing else - and the pre-0.5 corpus writes its guards as
+conditionals, `if (msg.sender != owner) throw;` and
+`modifier onlyowner { if (msg.sender == creator) _; }`. Every contract in that style
+looked unguarded from end to end, which is why two probes whose question was exactly about
+that class stayed silent on the two most famous instances of it.
 
 Zero findings on the three clean targets, eight on the broken ones. That gap is the thing
 the first table could not show.
