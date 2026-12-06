@@ -14,6 +14,30 @@ export type Evidence =
 
 export type Verdict = "FINDING" | "OK" | "CANNOT_CHECK";
 
+/**
+ * A question the static read cannot answer, phrased so that a run can.
+ *
+ * Probes end rows with "needs the live target" and stop there - thirteen times, in
+ * this source tree. This is that sentence made executable: the contract to deploy,
+ * the call to make as an account the contract has never seen, and the read that
+ * settles it. The answer comes back as Evidence of kind "tx", which the vocabulary
+ * has had room for since the beginning and which nothing has ever produced.
+ */
+export interface LiveQuestion {
+  /** The file the contract is declared in, as a path the compiler can take. */
+  file: string;
+  /** The contract to deploy, by name. */
+  contract: string;
+  /** What a run that reads `expected` would prove, in one line. */
+  claim: string;
+  /** Made as a stranger. `{stranger}` is replaced by that account's address. */
+  call: { signature: string; args: string[] };
+  /** The read that settles it. `{stranger}` is replaced the same way. */
+  observe: { signature: string; args: string[] };
+  /** The value the read must return for the claim to hold. */
+  expected: string;
+}
+
 /** One row of the report. */
 export interface Row {
   /** "A" through "E". */
@@ -27,6 +51,11 @@ export interface Row {
   differsFrom?: string;
   /** One line, plain. What a reader should take away. */
   note: string;
+  /**
+   * Set when the static read could not settle the row and a run can. Only meaningful
+   * on a CANNOT_CHECK: a row that already has a verdict has no question left.
+   */
+  live?: LiveQuestion;
 }
 
 /** A field as it appears in one operation, with whatever constraint it states. */
