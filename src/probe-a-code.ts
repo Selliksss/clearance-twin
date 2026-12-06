@@ -32,6 +32,11 @@ function isProductCode(file: string): boolean {
   return !NOT_PRODUCT.test(file);
 }
 
+/** The directory a file sits in. Siblings have to be the same module's business. */
+function dirOf(p: string): string {
+  return p.slice(0, p.lastIndexOf("/"));
+}
+
 function movesValue(f: SourceFunction): boolean {
   if (READS_ONLY.test(f.name)) return false;
   if (MOVES_VALUE.test(f.name)) return true;
@@ -53,7 +58,6 @@ function movesValue(f: SourceFunction): boolean {
  */
 function plausibleSiblings(a: SourceFunction, b: SourceFunction): boolean {
   if (!isProductCode(a.file) || !isProductCode(b.file)) return false;
-  const dirOf = (p: string) => p.slice(0, p.lastIndexOf("/"));
   if (dirOf(a.file) !== dirOf(b.file)) return false;
   return movesValue(a) || movesValue(b);
 }
@@ -83,6 +87,108 @@ function byParameter(fns: SourceFunction[]): Map<string, SourceFunction[]> {
 }
 
 /**
+ * The address a function pays, and where that address came from.
+ *
+ * The guard-shaped relation above asks "does this twin carry the check its
+ * sibling carries". That is only one way a payment path loses its footing. The
+ * other, and the one the reference case in SPEC.md section 3 is built from, has
+ * no `require` on either side: one path resolves the payee through a call and the
+ * other takes the payee as given. `tipPage` resolves it from the registry;
+ * `buyListing` trusts the caller. Neither carries a guard, so a probe that only
+ * compares guards sees nothing at all.
+ *
+ * `derived` means the value left the function to an address this function did not
+ * invent: it was read out of a call. `parameter` means the address arrived as an
+ * argument. `state` is a storage read, which is a third thing and is not compared
+ * here, because a storage read is the contract's own bookkeeping and not a claim
+ * about who deserves to be paid.
+ */
+type PayeeOrigin = "derived" | "parameter" | "state" | "unknown";
+
+interface Payee {
+  name: string;
+  origin: PayeeOrigin;
+  /** The call the payee was read from, when it was. */
+  via?: string;
+  /**
+   * The parameter that call was given, when it was given one.
+   *
+   * This is what makes the pair the same operation rather than two functions that
+   * happen to pay different things. `tipPage(username)` resolves the page named by
+   * its own argument, and `buyListing(seller, ...)` pays its own argument. Both
+   * turn a caller-supplied identifier into money, and one of them asked a trusted
+   * source what that identifier means. A function that resolves from global state
+   * is doing something else, and pairing it with a parameter-payee function would
+   * be the unearned finding this harness exists to avoid.
+   */
+  viaParam?: string;
+}
+
+/** The address a value-moving call pays, and where it came from. */
+function payeeOf(f: SourceFunction): Payee | null {
+  // payable(X).transfer/send, X.transfer/send, X.call{value: ...}
+  const m =
+    /payable\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*\.\s*(transfer|send)\s*\(/.exec(f.body) ??
+    /\b([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*(transfer|send)\s*\(/.exec(f.body) ??
+    /\b([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*call\s*\{/.exec(f.body);
+  if (!m) return null;
+
+  const name = m[1]!;
+  if (f.params.includes(name)) return { name, origin: "parameter" };
+
+  // Assigned from a call: `(address pageOwner,,,) = registry.resolvePage(username)`
+  // or `address to = lookup(x)`. The call is the source of the address.
+  const callAssign = new RegExp(
+    `\\b${name}\\b[^;\\n]*=\\s*[^;\\n]*\\b([A-Za-z_][A-Za-z0-9_]*)\\s*\\(([^)\\n]*)`,
+  ).exec(f.body);
+  if (callAssign && callAssign[1] !== name) {
+    const args = callAssign[2] ?? "";
+    const viaParam = f.params.find((p) => new RegExp(`\\b${p}\\b`).test(args));
+    return { name, origin: "derived", via: callAssign[1]!, viaParam };
+  }
+
+  // Assigned from storage or from a plain expression.
+  if (new RegExp(`\\b${name}\\b\\s*=`).test(f.body)) return { name, origin: "state" };
+
+  return { name, origin: "unknown" };
+}
+
+/**
+ * Two functions that both move value, where one derives the payee from a call and
+ * the other takes it from the caller.
+ *
+ * This is the second relation Probe A compares, and the reason it exists is the
+ * reference case: pointing the guard-shaped relation at `tipPage` against
+ * `buyListing` returns nothing, because neither function carries a guard. The
+ * defect is not a missing check. It is that one path established who gets paid and
+ * the other let the caller decide.
+ *
+ * Kept deliberately narrow, because the failure mode of this harness is unearned
+ * findings: same directory, both must actually move value, and the two origins
+ * must be exactly one derived against one parameter. A storage read on either side
+ * disqualifies the pair, since the contract paying from its own records is not a
+ * claim about a caller.
+ */
+function payeeMismatch(a: SourceFunction, b: SourceFunction): boolean {
+  if (!isProductCode(a.file) || !isProductCode(b.file)) return false;
+  if (dirOf(a.file) !== dirOf(b.file)) return false;
+  if (!movesValue(a) || !movesValue(b)) return false;
+
+  const pa = payeeOf(a);
+  const pb = payeeOf(b);
+  if (!pa || !pb) return false;
+
+  const derived = pa.origin === "derived" ? pa : pb.origin === "derived" ? pb : null;
+  const taken = pa.origin === "parameter" ? pa : pb.origin === "parameter" ? pb : null;
+  if (!derived || !taken) return false;
+
+  // The resolved address must come from the resolving function's own argument.
+  // Without this the pair is "a function that reads state" against "a function that
+  // trusts its caller", which is two different operations and not a lost binding.
+  return derived.viaParam !== undefined;
+}
+
+/**
  * Run Probe A over extracted source.
  *
  * For every parameter name, compare the functions that take it. Where one guards it
@@ -94,6 +200,9 @@ function byParameter(fns: SourceFunction[]): Map<string, SourceFunction[]> {
  * guarded siblings is one finding with five comparisons; emitting it five times made
  * the report look five times as large as the work behind it, and a reader who counts
  * rows would have been misled.
+ *
+ * A second pass then compares payee provenance, for the pairs where no guard exists
+ * on either side to compare. Rows already emitted for a surface are not repeated.
  */
 export function probeACode(fns: SourceFunction[]): Row[] {
   const rows: Row[] = [];
@@ -170,8 +279,61 @@ export function probeACode(fns: SourceFunction[]): Row[] {
     }
   }
 
+  // Second pass: payee provenance.
+  //
+  // The guard pass above only sees pairs where one side carries a `require`. The
+  // reference case has none on either side, so it needs its own comparison. One row
+  // per surface, same as above: if a function already has an A row from the guard
+  // pass it is not reported twice, because two rows about one function reads as two
+  // findings and it is one.
+  const alreadyReported = new Set(
+    rows.map((r) => r.surface.replace(/\s*\(.*\)$/, "")).filter((s) => s.length > 0),
+  );
+
+  const payees = new Map<SourceFunction, Payee>();
+  for (const f of fns) {
+    const p = payeeOf(f);
+    if (p) payees.set(f, p);
+  }
+
+  const emitted = new Set<SourceFunction>();
+
+  for (const [a, pa] of payees) {
+    if (pa.origin !== "parameter") continue;
+    if (alreadyReported.has(a.signature)) continue;
+    if (emitted.has(a)) continue;
+
+    for (const [b, pb] of payees) {
+      if (b === a) continue;
+      if (pb.origin !== "derived") continue;
+      if (!payeeMismatch(a, b)) continue;
+
+      emitted.add(a);
+      rows.push({
+        probe: "A",
+        surface: `${a.signature} (payee ${pa.name})`,
+        verdict: "FINDING",
+        evidence: [
+          {
+            kind: "source",
+            location: `${a.file}:${a.line}`,
+            quote: `${a.signature} - pays ${pa.name}, an address the caller supplies`,
+          },
+          {
+            kind: "source",
+            location: `${b.file}:${b.line}`,
+            quote: `${b.signature} - pays ${pb.name}, read from ${pb.via}()`,
+          },
+        ],
+        differsFrom: `${b.signature} at ${b.file}:${b.line}`,
+        note: `both move value, and ${b.name} resolves the payee through ${pb.via}() while ${a.name} pays whatever address it was handed`,
+      });
+      break;
+    }
+  }
+
   return rows;
-}
+  }
 
 /** Convenience: read several files and run the probe. */
 export function probeACodeFromFiles(files: Array<{ path: string; text: string }>, targetName?: string): Row[] {
