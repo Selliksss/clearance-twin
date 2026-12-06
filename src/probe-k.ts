@@ -37,7 +37,7 @@
 import type { Row } from "./types.ts";
 import type { SourceFile, Target } from "./target.ts";
 import type { Probe } from "./registry.ts";
-import { extractFunctions, type SourceFunction } from "./source.ts";
+import { extractFunctions, isExternallyCallable, type SourceFunction } from "./source.ts";
 import { readDeclarations } from "./declarations.ts";
 
 /** A modifier that consults an authority. */
@@ -141,7 +141,7 @@ export function probeKOverFiles(files: SourceFile[]): Row[] {
           // line 15 and `factory = msg.sender` at line 61 - both constructors, both
           // correct code. The parser gives a constructor an empty name.
           if (fn.name === "" || fn.name === contract) continue;
-          if (fn.visibility !== "external" && fn.visibility !== "public") continue;
+          if (!isExternallyCallable(fn)) continue;
           if (fn.modifiers?.some((m) => AUTHORITY_MODIFIER.test(m))) continue;
           if (fn.guards.some((g) => AUTHORITY_GUARD.test(g.expression))) continue;
           // A write protected by the state it writes is protected.

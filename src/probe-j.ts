@@ -29,7 +29,7 @@
 import type { Row, LiveQuestion } from "./types.ts";
 import type { SourceFile, Target } from "./target.ts";
 import type { Probe } from "./registry.ts";
-import { extractFunctions, type SourceFunction } from "./source.ts";
+import { extractFunctions, isExternallyCallable, type SourceFunction } from "./source.ts";
 
 /**
  * A construct that establishes an owner, an admin or a role.
@@ -97,7 +97,7 @@ function isOpen(fn: SourceFunction): boolean {
   // inside `contract TokenERC20` - and `function owned()` inside `contract owned` - came
   // back as state writers any caller could reach. Modifiers arrive with an empty name.
   if (fn.name === "" || fn.name === fn.contract) return false;
-  if (fn.visibility !== "external" && fn.visibility !== "public") return false;
+  if (!isExternallyCallable(fn)) return false;
   if (fn.modifiers?.some((m) => AUTHORITY_MODIFIER.test(m))) return false;
   if (fn.guards.some((g) => AUTHORITY_GUARD.test(g.expression))) return false;
   return true;
