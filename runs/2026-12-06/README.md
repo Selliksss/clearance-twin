@@ -118,6 +118,53 @@ Four false positives came out of the work itself and are pinned by tests:
   unnamed; every one wrote to the same key in a name-keyed map and the last won.
   Types are compared by position now.
 
+## Does any of it work?
+
+Silence going down is not evidence that a probe works. A probe that prints a
+confident `OK` where the defect is present is worse than one that says nothing,
+because the silence is at least honest.
+
+`tools/mutation-test.py` is the answer to that. Each case takes a real file from a
+real target, breaks exactly one thing the probe hunts, verifies the mutation landed,
+and asks whether the probe noticed.
+
+| Probe | Mutation | Result |
+|---|---|---|
+| A | `swap` given a caller check on `to` that `mint` does not have | **fires** |
+| D | an implementation's parameter type changed | **fires** |
+| I | every mention of a nonce renamed away | **fires** |
+| C | a check removed, its stated rule with it | **fires** |
+| G | the lock removed and a call out placed above the state it depends on | **fires** |
+| F | a check moved below a transfer, in Solidity | **fires**, by staying quiet, which is correct |
+| H | a `1e18` scale written into a comparison | **missed** |
+
+Six of seven. The one that is missed is recorded rather than papered over.
+
+**Two of the seven found bugs in the probes themselves, and both were bugs that
+produced false findings on clean code.**
+
+**H's rule was too broad and the obvious fix was worse.** The miss is that `\bbalance\b`
+does not match `balance0Adjusted`, so a scale added to that comparison is invisible.
+Allowing an identifier suffix fixed the miss and made the probe report unmutated
+Uniswap, where `1000**2` in the constant-product check is the fee scale rather than a
+token's decimals. A literal alone cannot tell those apart. The change was reverted and
+the miss stands.
+
+**F had a rule that was wrong about the EVM.** It reported a `require` written below a
+`transfer`, on the reasoning that the money has already moved. In Solidity a revert
+unwinds every effect in the transaction, so the check protects exactly what it would
+have protected above it. Nothing showed this until the mutation test made
+`_safeTransfer` visible, at which point F produced three findings on unmutated
+Uniswap, whose `swap` transfers optimistically and then checks the invariant. The rule
+is scoped to languages without rollback now, where a payment that has been sent cannot
+be unsent, and that case is pinned by a test.
+
+A third was found and thrown away: adding `sendTransaction` to the value-moving calls
+made F report `createFacilitator` in x402, where the "transfer" was
+`sendTransaction: (args) => ...`, an object property being defined, and the guard was
+two hundred lines away in another function. The TypeScript reader finds a function by
+regex and its boundary was wrong. The rule was right and the input was not.
+
 ## What survived
 
 One finding, on `safe-smart-account`, from Probe I: a signature is recovered and
@@ -133,6 +180,12 @@ well-audited repositories it produced one finding, and that one is a lead rather
 than an established defect. The honest count of defects found is zero.
 
 What it can say is narrower and true. The harness reports what it can support and
-says so when it cannot, and running it against unfamiliar code is what surfaced five
-defects in the harness itself. A tool that had reported sixteen confident findings
-on Safe and been believed would have been worth less than this trace.
+says so when it cannot; running it against unfamiliar code surfaced five defects in
+the harness itself; and six of seven injected defects are found, which is the first
+evidence that any of it works at all. A tool that had reported sixteen confident
+findings on Safe and been believed would have been worth less than this trace.
+
+Three well-funded repositories are also the wrong place to look. Their first fix
+after an audit is the class this harness hunts, so finding nothing there is what a
+correct tool does, and it is not evidence of one. The evidence is the mutation table,
+where the defect is known to be present because it was put there.
