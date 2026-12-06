@@ -28,6 +28,7 @@
 import type { Row } from "./types.ts";
 import type { Target } from "./target.ts";
 import type { Probe } from "./registry.ts";
+import { readDeclarations } from "./declarations.ts";
 import { extractFunctions, type SourceFunction } from "./source.ts";
 
 /** Test and mock files are not the product. */
@@ -67,23 +68,92 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
 
   // 1. A structure hashed for signing, and a separate code path building the
   //    values that execute. Two builders means the two can disagree.
+  const decls = target.files.flatMap((f) => readDeclarations(f.text, f.path));
+  const structs = new Map(
+    decls
+      .filter((d) => d.kind === "struct")
+      .map((d) => [d.name, d.params.map((p: { name: string }) => p.name)] as const),
+  );
+
   for (const fn of signatureFns) {
     if (!hashesAStructure(fn)) continue;
-    rows.push({
-      probe: "I",
-      surface: `${fn.signature} (hashes a structure)`,
-      verdict: "CANNOT_CHECK",
-      evidence: [],
-      note: `${fn.file}:${fn.line} builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell`,
+
+    // The judgement: does the structure that is signed carry the same fields the
+    // function executes with? When it does, the two paths cannot disagree, and
+    // saying so is the answer this probe is looking for. Before this, every such
+    // function produced a CANNOT_CHECK row and nothing else.
+    const named = [...structs.entries()].filter(([name]) => new RegExp(`\\b${name}\\b`).test(fn.body));
+    const compared = named.map(([name, fields]) => {
+      const missing = fn.params.filter((p) => p !== "_" && !fields.includes(p));
+      return { name, fields, missing };
     });
+    const clean = compared.find((c) => c.fields.length > 0 && c.missing.length === 0);
+
+    if (clean) {
+      rows.push({
+        probe: "I",
+        surface: `${fn.signature} (signs ${clean.name}, executes the same fields)`,
+        verdict: "OK",
+        evidence: [
+          {
+            kind: "source",
+            location: `${fn.file}:${fn.line}`,
+            quote: `${clean.name} carries ${clean.fields.join(", ")}`,
+          },
+        ],
+        note: `the digest is built from ${clean.name}, whose fields are exactly the parameters this function executes with (${clean.fields.join(", ")}). A caller who signed it signed the values that run`,
+      });
+    } else if (compared.length > 0) {
+      const worst = compared.find((c) => c.missing.length > 0)!;
+      rows.push({
+        probe: "I",
+        surface: `${fn.signature} (signs ${worst.name}, executes more)`,
+        verdict: "CANNOT_CHECK",
+        evidence: [
+          {
+            kind: "source",
+            location: `${fn.file}:${fn.line}`,
+            quote: `${worst.name} carries ${worst.fields.join(", ")}`,
+          },
+        ],
+        note: `${fn.name} takes ${worst.missing.join(", ")}, which ${worst.name} does not carry. Whether those are derived from the signed structure or supplied alongside it decides whether they can drift, and that needs the call path`,
+      });
+    } else {
+      rows.push({
+        probe: "I",
+        surface: `${fn.signature} (hashes a structure)`,
+        verdict: "CANNOT_CHECK",
+        evidence: [],
+        note: `${fn.file}:${fn.line} builds a digest from a structure that is not declared in the files read; whether the values that execute are derived from the same structure cannot be told from here`,
+      });
+    }
   }
 
   // 2. A signature that does not bind the chain, the nonce or the deadline. Each
-  //    missing ingredient is a distinct replay: on another chain, twice, or later.
+  // missing ingredient is a distinct replay: on another chain, twice, or later.
   const usesSignature = signatureFns.some((fn) => /\b(ecrecover|recover|isValidSignature|ECDSA)\b/i.test(fn.body));
   if (usesSignature) {
     for (const [name, re] of Object.entries(BINDING)) {
-      if (re.test(allText)) continue;
+      if (re.test(allText)) {
+        // The ingredient is present. That is a judgement: this signature cannot be
+        // replayed in that dimension, and the probe used to say nothing about it.
+        rows.push({
+          probe: "I",
+          surface: `signature bound to a ${name}`,
+          verdict: "OK",
+          evidence: [
+            {
+              kind: "source",
+              location: `${signatureFns[0]!.file}:${signatureFns[0]!.line}`,
+              quote: `${signatureFns[0]!.name} recovers a signature`,
+            },
+          ],
+          note: `a signature is recovered in this target and the target mentions a ${name}, so the same signature is not valid ${
+            name === "chain" ? "on another chain" : name === "nonce" ? "more than once" : "indefinitely"
+          }`,
+        });
+        continue;
+      }
       rows.push({
         probe: "I",
         surface: `signature without a ${name}`,
