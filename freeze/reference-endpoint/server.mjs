@@ -39,13 +39,17 @@ const TOKEN = arg("token", "");
 const PAYEE = arg("payee", "");
 const PRICE = BigInt(arg("price", "1000")); // 0.001 at 6 decimals
 const RECORD = join(here, "..", "records");
+// The chain this endpoint is on. Passed in rather than assumed: the case runs on a local
+// chain by default and on a fork of Base when asked, and a hardcoded 31337 made the 402
+// wrong on Base.
+const CHAIN_ID = Number(arg("chain", "31337"));
 
 // anvil's first key. A test key on a local chain, printed in every anvil banner.
 const OPERATOR_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
 
 const chain = defineChain({
-  id: 31337,
-  name: "anvil",
+  id: CHAIN_ID,
+  name: CHAIN_ID === 8453 ? "base" : "anvil",
   nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
   rpcUrls: { default: { http: RPC } },
 });
@@ -116,7 +120,9 @@ const server = createServer(async (req, res) => {
       accepts: [
         {
           scheme: "exact",
-          network: "eip155:31337",
+          // The chain the endpoint is actually on. Hardcoding 31337 made the 402 wrong
+          // the moment the case was run against Base.
+          network: `eip155:${CHAIN_ID}`,
           asset: TOKEN,
           payTo: PAYEE,
           maxAmountRequired: PRICE.toString(),

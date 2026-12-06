@@ -153,16 +153,60 @@ async function pay(amount, intentKey) {
   }
   nonces.set(key, nonceHex);
 
+  // The local test token accepts any signature, so a zero signature was enough and the
+  // comment here said so. Real USDC does not: it recovers the signer from an EIP-712
+  // authorization and reverts with "FiatTokenV2: invalid signature" on a zero one. In
+  // Base mode the authorization is signed for real, under the domain the token itself
+  // reports - `name` and `version` are read from USDC at setup, not written down here,
+  // because a hardcoded domain is a silent break the day the token changes.
+  const signature =
+    setup.mode === "base"
+      ? await agentAccount.signTypedData({
+          domain: {
+            name: setup.usdcName,
+            version: setup.usdcVersion,
+            chainId: setup.chainId,
+            verifyingContract: setup.token,
+          },
+          types: {
+            TransferWithAuthorization: [
+              { name: "from", type: "address" },
+              { name: "to", type: "address" },
+              { name: "value", type: "uint256" },
+              { name: "validAfter", type: "uint256" },
+              { name: "validBefore", type: "uint256" },
+              { name: "nonce", type: "bytes32" },
+            ],
+          },
+          primaryType: "TransferWithAuthorization",
+          message: {
+            from: agentAccount.address,
+            to: setup.payee,
+            value: BigInt(amount),
+            validAfter: 0n,
+            validBefore: 9_999_999_999n,
+            nonce: nonceHex,
+          },
+        })
+      : "0x" + "00".repeat(65);
+
   const auth = {
     from: agentAccount.address,
     value: String(amount),
     validAfter: 0,
     validBefore: 9_999_999_999,
     nonce: nonceHex,
-    signature: "0x" + "00".repeat(65), // the test token does not verify; noted in the contract
+    signature,
     idempotencyKey: key,
   };
-  record("authorization-signed", { ...auth, signature: "(65 bytes, not shown)" });
+  record("authorization-signed", {
+    ...auth,
+    signature: "(65 bytes, not shown)",
+    // A fingerprint, not the signature: enough to tell a real one from the zero fill
+    // without putting the bytes in the record. "00..." here means the local path ran
+    // against a token that verifies, which is the failure this field exists to catch.
+    signatureHead: auth.signature.slice(0, 12), signatureLen: auth.signature.length,
+  });
 
   const res = await fetch(`${setup.endpoint}/paid`, {
     method: "POST",

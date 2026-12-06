@@ -68,6 +68,41 @@ node freeze/verify.mjs freeze/records/<run>
 Nothing here touches a public network or holds value. The chain is local, the token is
 local, and the keys are anvil's, which are printed in every anvil banner.
 
+### Base mode, and where it stands
+
+```sh
+bash freeze/setup.sh --base                # a fork of Base mainnet, real USDC, the real registry
+```
+
+The case is about the ERC-8004 registry on Base, and a case that cannot be run on the
+chain it is about is a case the other side cannot check. `--base` forks Base at a pinned
+block so the chain can be rebuilt by anyone, uses real USDC instead of the test token, and
+records the fork block in `setup.json`.
+
+**It does not work yet, and this is what is known.** The fork comes up correctly: chain
+8453, the gate and the ERC-8004 registry and USDC all present, the agent funded through
+USDC's balance slot. The authorization is signed for real under the domain the token
+reports. Verified independently:
+
+- the domain separator computed from `name`, `version`, `chainId` and `verifyingContract`
+  is **byte-identical** to the one `DOMAIN_SEPARATOR()` returns on the fork
+- the signature recovers to the agent's address, checked through both viem and
+  `cast wallet sign`
+
+And the settlement still reverts with `FiatTokenV2: invalid signature`. **The cause is not
+known.** It is not the domain and not the key, because both were checked against the
+contract rather than assumed. Anyone picking this up should start there - the failure is
+narrow and reproducible:
+
+```sh
+bash freeze/setup.sh --base
+node freeze/harness/run.mjs --mode scripted-fresh --run probe
+# the endpoint-response step carries the revert reason
+```
+
+Until that is resolved, the records in `records/` are from local mode, and the demo does
+not depend on Base mode.
+
 ## The records
 
 Per run, under `records/<run-id>/`:
