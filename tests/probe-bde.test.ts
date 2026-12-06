@@ -118,13 +118,16 @@ test("C reports a published promise with nothing behind it as a lead, not a find
   assert.match(label!.evidence[0]!.location, /README\.md/);
 });
 
-test("C does not call a promise broken when the code mentions its subject", async () => {
-  // The README promises the fee ceiling is enforced; the contract does compute a
-  // fee, so this must be CANNOT_CHECK and never a finding.
+test("C calls a rule kept when the code states it and checks it", async () => {
+  // The README promises the fee ceiling is enforced and the contract computes a fee,
+  // so this must be OK and never a finding. Before the rules were read from the
+  // NatSpec and the check messages as well as the README, every row this probe
+  // produced was CANNOT_CHECK, which is a probe that cannot say anything.
   const rows = await probeC.run(solTarget);
   const fee = rows.find((r) => r.surface.includes("fee"));
   assert.ok(fee, "the fee promise should be examined");
-  assert.equal(fee!.verdict, "CANNOT_CHECK");
+  assert.equal(fee!.verdict, "OK");
+  assert.notEqual(fee!.verdict, "FINDING");
 });
 
 // ---------------------------------------------------------------- Probe D
@@ -152,7 +155,11 @@ test("D reports nothing over source when every signature agrees", async () => {
   // earlier version emitted a row per overload, which on a real repository was
   // eighty rows of noise around one finding.
   const rows = await probeD.run(solTarget);
-  assert.equal(rows.length, 0);
+  // A probe that compared and agreed says so. The assertion is that it found no
+  // drift, not that it printed nothing: silence is what this project spent a day
+  // removing, because a probe that prints nothing cannot be told from one that is
+  // not wired in.
+  assert.equal(rows.filter((r) => r.verdict === "FINDING").length, 0);
 });
 
 // ---------------------------------------------------------------- Probe E
@@ -245,7 +252,11 @@ test("a re-thrown error inside a catch is not a check that missed its path", asy
     ],
   };
   const rows = await probeF.run(rethrow);
-  assert.equal(rows.length, 0, "propagating an error is not a security finding");
+  assert.equal(
+    rows.filter((r) => r.verdict === "FINDING").length,
+    0,
+    "propagating an error is not a security finding",
+  );
 });
 
 test("F does not mistake a mention of transfer for a transfer", async () => {
@@ -268,7 +279,11 @@ test("F does not mistake a mention of transfer for a transfer", async () => {
     ],
   };
   const rows = await probeF.run(parser);
-  assert.equal(rows.length, 0, "a field named transfer is not a transfer");
+  assert.equal(
+    rows.filter((r) => r.verdict === "FINDING").length,
+    0,
+    "a field named transfer is not a transfer",
+  );
 });
 
 // ---------------------------------------------------------------- Probes G, H, I
