@@ -1,106 +1,219 @@
 # Demo video: script and shot list
 
-ETHGlobal Agentic Markets. Hard limits, and each one is a rejection if broken:
-2 to 4 minutes, live voice, no background music, at least 720p, uploaded to
-ETHGlobal.com. The recording is booked for the morning of 6 December.
+ETHGlobal Agentic Markets. Every limit below is a rejection if broken:
 
-Target length: **3 minutes 15 seconds.** Comfortably inside the window, long
-enough to show four real steps.
+- **2 to 4 minutes.** Under or over fails at upload.
+- **Live voice.** No text to speech, no AI voiceover. Also no music with text instead of
+  talking - both substitutes are banned by name.
+- **720p minimum.** Upload fails below it.
+- No speed-up. Not recorded on a phone.
 
-The rule to design against is "not rely entirely on AI". Nothing here is
-narrated by a model and nothing is generated. Every number that appears is read
-off a screen.
+The old script here was for the x402 gate and opened on a live server URL. **That server
+was never deployed**, so that script could not be recorded. This one is built on the part
+that is finished and that no one else has: the probes, and what they find in code whose
+bugs are already public.
+
+Target: **3 minutes 10 seconds.**
+
+---
+
+## What the video has to make a judge believe
+
+One sentence, and everything below serves it:
+
+> This tool finds a class of defect that the standard analyzer cannot see, and it finds
+> it in code where the defects are famous.
+
+The proof is three beats and none of them need a server, a wallet or a network.
 
 ---
 
 ## Before recording
 
-Have on screen, in this order, in separate tabs or windows:
+Two terminals, one browser.
 
-1. Basescan, the agent registered in ERC-8004, its `agentWallet` set.
-2. A terminal, the payment client, ready to run.
-3. The verdict log, open in an editor, showing both lines.
-4. The verifier, ready to run.
+1. **Terminal A**, in the repository, `npm install` already done.
+2. **Terminal B**, for the clone and for Slither.
+3. **Browser**, on the Slither finding count if you want a visual - optional.
 
-Close everything else. Notifications off. Nothing on screen that is not in the
-script.
+Font size up. Window full width. Notifications off. Close everything else.
+
+The corpus is cloned live on camera. That is deliberate: the viewer needs to see that the
+code is not ours.
 
 ---
 
 ## The script
 
-### 0:00 to 0:25. The problem, in one breath
+Read it as written. Short sentences, plain words. If a line is hard to say, cut it rather
+than reword it - the clock is the risk, not the wording.
 
-**Say:** "An agent with a wallet is trusted because someone gave it a key once. That key keeps working after the reason it was issued is gone. This is a payment endpoint that checks something better, and a log that lets you check the check."
+### 0:00 - 0:20. The defect, and no warm-up
 
-**On screen:** the endpoint URL, then the 402 response body.
+**Say:**
 
-Do not explain the whole design. Name the gap and move.
+> "Every guard is supposed to stop something. I built a tool that asks one question about
+> every guard in a contract: can this guard ever refuse? And a second question: does the
+> function that moves the money apply the same guard as the function that does not."
 
-### 0:25 to 1:10. The first payment, and the refusal
+> "That second question is the one nobody else asks. Let me show you why it matters."
 
-**Say:** "The agent asks for a resource. Without payment it gets a 402 naming the price, the network and the asset. It signs an authorization, and this time it pays."
+**On screen:** Terminal A, the repository, nothing running yet.
 
-**Do:** run the client. Show the 200 and the transaction hash.
+Do not say your name. Do not say the project name. Do not say "I'm excited".
 
-**Say:** "Then the wallet is cleared. This is the withdrawal path in ERC-8004: there is no revoke call and no status byte, the address is simply unset."
+### 0:20 - 1:10. A bug worth 150 million dollars, found on camera
 
-**Do:** run the clear, show the block number.
+**Say:**
 
-**Say:** "The same request again."
+> "This is the Parity wallet library. The multisig that lost about a hundred and fifty
+> million dollars. I am cloning it now, from the public repository, so you can see the
+> code is not mine."
 
-**Do:** run the client again. Show the refusal, and read the block number off the log line.
+**Do (Terminal B):**
 
-### 1:10 to 1:55. The check is on-chain, not in the server
+```bash
+git clone --depth 1 https://github.com/crytic/not-so-smart-contracts.git
+```
 
-This is the beat that matters most, and the one a viewer can verify.
+**Say:**
 
-**Say:** "Everything so far could be a server deciding not to answer. So here is the same call with the server out of the picture: the contract, called directly."
+> "Now I point the tool at one file in it."
 
-**Do:** call the gate contract from the command line, bypassing the endpoint entirely. Show it refusing.
+**Do (Terminal A):**
 
-**Say:** "The contract reads the registry itself and pays the address the registry names, never one the caller supplies. Bypassing my server does not bypass the gate."
+```bash
+node --experimental-strip-types src/cli.ts \
+  /tmp/not-so-smart-contracts/unprotected_function/WalletLibrary_source_code/WalletLibrary.sol
+```
 
-### 1:55 to 2:40. The log, and why it is the point
+Wait for the row. Then read the finding off the screen - do not paraphrase it.
 
-**Say:** "Two attempts, two lines. One paid, one refused. Each carries the registry state at a named block: the wallet address as it was read, and the block it was read at."
+**Say:**
 
-**Do:** show both lines in the editor. Point at `block`, `agent_wallet`, `wallet_state`, `decision`.
+> "Line 108. `initMultiowned` writes `m_required`. And line 233 reads `m_required` as a
+> spending limit. Any caller can rewrite the limit that is supposed to constrain them."
 
-**Say:** "A log of successful payments would prove nothing. The refused line is the evidence. And the block number is what makes it checkable by someone who was not here."
+> "The tool does not guess this. It reports the line that writes it and the line that
+> reads it, and you can check both."
 
-**Do:** run the verifier. Show it re-reading the registry at those blocks and reproducing both verdicts.
+**On screen:** the two lines of the finding, and then `WalletLibrary.sol` lines 108 and
+233 side by side. That side-by-side is the beat - give it two full seconds.
 
-**Say:** "That ran against the chain alone. It never spoke to my server."
+### 1:10 - 1:50. The standard analyzer cannot read that file
 
-### 2:40 to 3:15. What it means, and what it does not
+This is the beat that separates the video from every other security demo.
 
-**Say:** "This is live at [URL]. The code is public, the registry is the standard one on Base, and the verifier is in the repository. What it does not do: it does not tell you who the agent is. The registry records a wallet, and that is all this checks."
+**Say:**
 
-**On screen:** the live URL.
+> "The usual tool for this is Slither. It is excellent, and it is what an audit firm
+> uses. So let me run it on the same file."
 
-**Say:** "An API key proves a caller was trusted once. A registry entry can be withdrawn by someone else at any time. This endpoint checks the second thing."
+**Do (Terminal B):**
 
-Stop talking. Let the last frame sit for a second before cutting.
+```bash
+slither /tmp/not-so-smart-contracts/unprotected_function/WalletLibrary_source_code/WalletLibrary.sol
+```
+
+**Say (while the error appears):**
+
+> "It cannot compile the file. The source predates a change in the language, and no
+> current compiler will accept it. Slither has nothing to say about the Parity bug,
+> because Slither never read it."
+
+> "My tool never calls a compiler. It reads the source directly. That is why it can read
+> code that is ten years old, and it is why it works when you clone it with no toolchain
+> installed."
+
+Do not claim this makes the tool better than Slither. It does not, and a judge who knows
+the field will hear the difference. Say what it is: a different reading of the same file.
+
+### 1:50 - 2:30. The same tool on code that is correct
+
+**Say:**
+
+> "Finding something famous is easy to fake. Here is the check that it is not faking."
+
+**Do (Terminal A):**
+
+```bash
+node --experimental-strip-types src/cli.ts \
+  ~/.hermes/cache/scratch/targets/safe-global-safe-smart-account
+```
+
+Replace the path with any clean repository you cloned beforehand. Prepare this before
+recording.
+
+**Say:**
+
+> "This is Safe, the multisig used by most of Ethereum. One hundred and fifty one rows of
+> output, and one finding. Three hundred and twenty one rows across three audited
+> repositories, and one finding total."
+
+> "The number that matters is not how many it finds. It is that it finds fifteen in code
+> with known defects and one in code that is already right. A tool that fires on both is
+> useless, and so is a tool that fires on neither."
+
+**On screen:** the two counts. Have them in a text file, not in your head.
+
+### 2:30 - 3:10. What it is, and what it is not
+
+**Say:**
+
+> "Everything here is in the repository. The probes, the tests, and the numbers with the
+> runs behind them. There is a file called METHODOLOGY that runs the same corpus through
+> Slither and shows where the two tools agree and where they do not."
+
+> "What it does not do: it finds one class of defect. It is not a replacement for an
+> audit, and I am not claiming it is. Slither reports three hundred and seventy nine
+> findings on the part of that corpus it could read. I report fifteen of one thing."
+
+> "The claim is narrow and it is checkable. Clone it and run it."
+
+Stop talking. Let the last frame sit for one second.
 
 ---
 
 ## What not to do
 
-Do not open with your name or the project name. Do not say "I am excited". Do not
-list technologies before showing one working thing. Do not claim the endpoint
-proves anything about identity, because it does not, and a judge who knows the
-standard will catch it.
+- Do not open with your name or the project name.
+- Do not list technologies before showing one working thing.
+- Do not say "I am excited", "revolutionary", or "game-changing".
+- Do not claim it replaces Slither, or finds bugs in general. It finds one class.
+- Do not speed the video up. It is checked by hand.
+- Do not read a number off a slide you did not verify. Every number above was measured;
+  if you change one, measure it again.
 
-Do not speed the video up. It is verified manually and that is an instant
-rejection.
+---
 
 ## Checklist before upload
 
 - [ ] Between 2:00 and 4:00 on the clock
-- [ ] Voice audible, no music anywhere
-- [ ] At least 720p
-- [ ] The transaction hash is legible
-- [ ] The direct contract call, with the server bypassed, is in the video
-- [ ] Both log lines, and the verifier run, are in the video
-- [ ] The live URL is on screen at the end
+- [ ] Your voice throughout, no synthesised speech anywhere, no music
+- [ ] 720p or better
+- [ ] The clone is visible on camera
+- [ ] The Parity finding is legible, with lines 108 and 233
+- [ ] The Slither compile error is in the video
+- [ ] The two counts - fifteen and one - are on screen
+- [ ] The repository URL is visible at the end
+
+---
+
+## The commands, in one block
+
+Copy these before recording so nothing is typed live.
+
+```bash
+# Terminal B - once
+git clone --depth 1 https://github.com/crytic/not-so-smart-contracts.git /tmp/not-so-smart-contracts
+
+# Terminal A - beat 2
+node --experimental-strip-types src/cli.ts \
+  /tmp/not-so-smart-contracts/unprotected_function/WalletLibrary_source_code/WalletLibrary.sol
+
+# Terminal B - beat 3
+slither /tmp/not-so-smart-contracts/unprotected_function/WalletLibrary_source_code/WalletLibrary.sol
+
+# Terminal A - beat 4
+node --experimental-strip-types src/cli.ts /path/to/a/clean/repository
+```
