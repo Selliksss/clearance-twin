@@ -134,9 +134,9 @@ That is the product.
 - [x] **The probes run against a target the author has never examined, and report something real.** Three unfamiliar repositories were run: x402, Sablier and Uniswap v4. Six defects in the tool's own code came out of those runs and were fixed.
 - [x] **The probes run against code with known defects and find them.** 82 contracts from DeFiVulnLabs and crytic's not-so-smart-contracts produced 15 findings, against 1 on the three clean repositories. The same run exposed the reader gap that had hidden the Parity wallet library and Rubixi; both are found now.
 - [x] The badge binds to an on-chain identity, reads the contract live, and disappears on revocation. Testnet, 17 tests, the contract address published.
-- [ ] The x402 endpoint refuses payment when the wallet is cleared, on chain, with the server bypassed.
-- [ ] The verdict log carries the registry state at a named block, and an offline verifier reproduces every verdict from the chain alone.
-- [ ] The server is live at a public URL, reachable by anyone. Finalist judging refuses a video or a repository as a substitute.
+- [x] The x402 endpoint refuses payment when the wallet is cleared, on chain, with the server bypassed. `cast call ... 'pay(uint256,uint256)(uint8)' 3 1000` against the gate directly returns `1` (WalletCleared); the same call for agent 1 returns `0` (Accepted), and `pay(1, 0)` returns `4` (ZeroAmount) and a payment above the gate's balance returns `3` (TransferFailed). All five outcomes behave.
+- [x] The verdict log carries the registry state at a named block, and an offline verifier reproduces every verdict from the chain alone. `node gate/verify.mjs` reproduces both records: acceptance at block 66235910 with `agentWallet` `0x89e9e1ab...` and refusal at block 66235504 with `0x0000...`, matching the chain at both blocks.
+- [ ] The server is live at a public URL, reachable by anyone. **Not done.** The gate contract is live and callable by anyone, but the endpoint in front of it is not deployed, so a judge has to run `gate/server.mjs` locally. This is the one item here that is genuinely outstanding, and it is why the demo video does not open on a URL.
 - [x] The README explains the tool to someone who has never heard of it, and says plainly what it does not do.
 
 ## Priority order
