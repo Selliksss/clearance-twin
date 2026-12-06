@@ -47,6 +47,12 @@ const EXTERNAL_CALL =
 const REENTRANCY_GUARD = /\b(no|non)?_?reentran(t|cy)/i;
 
 function hasReentrancyGuard(fn: SourceFunction): boolean {
+  // The modifier list as well as the guards. A `nonReentrant` modifier is not a
+  // `require` inside the body, so it lives in a different field, and reading only the
+  // guards reported the correctly guarded `withdrawGuarded` in the fixture as a
+  // finding. The comment above says this defence is exactly what the shape is about;
+  // the code was looking for it in one of the two places it can be.
+  if (fn.modifiers?.some((m) => REENTRANCY_GUARD.test(m))) return true;
   return fn.guards.some((g) => REENTRANCY_GUARD.test(g.expression));
 }
 
@@ -75,6 +81,33 @@ function firstExternalCall(fn: SourceFunction): { line: number; text: string } |
     if (EXTERNAL_CALL.test(lines[i]!)) return { line: fn.line + i, text: lines[i]!.trim() };
   }
   return null;
+}
+
+/**
+ * Whether the call hands control to the caller itself.
+ *
+ * This is the line between a lead and a finding, and it is the only line shape 1 has.
+ * "An external call before the state write" is a lead, because the callee may be a
+ * trusted protocol contract and the ordering may be deliberate - Uniswap's `swap`
+ * transfers out before it settles its reserves, and the K check after it is the
+ * defence, so reporting the shape alone would be a false positive on correct code.
+ *
+ * `msg.sender.call{value: x}("")` is not that. The callee is not a contract the
+ * deployment chose; it is whoever is calling, and the contract says so in the source.
+ * A function that hands control to its own caller and only then settles the state
+ * that caller can read is a contradiction between two things the same file states:
+ * that the balance bounds what the caller can take, and that the caller runs before
+ * the balance is written. Nothing about the deployment is needed to see it.
+ *
+ * `to.call` and `token.transfer(to, ...)` are not this, because `to` is a parameter
+ * and a parameter may be any address including a trusted one.
+ */
+function callsBackToCaller(text: string): boolean {
+  return (
+    /\bmsg\.sender\s*\.\s*(call|delegatecall|send|transfer)\s*[({]/.test(text) ||
+    /payable\s*\(\s*msg\.sender\s*\)\s*\.\s*(call|send|transfer)/.test(text) ||
+    /\b_msgSender\s*\(\s*\)\s*\.\s*(call|delegatecall|send|transfer)\s*[({]/.test(text)
+  );
 }
 
 /**
@@ -126,15 +159,23 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
       !hasReentrancyGuard(fn)
     ) {
       const after = writes.find((w) => w.line > external.line)!;
+      // The callee decides whether this is a contradiction or a lead. Handing control
+      // to the caller is stated in the source; handing it to a parameter is not enough
+      // to say anything, because the parameter may be a trusted contract and the
+      // ordering may be the deliberate one.
+      const toCaller = callsBackToCaller(external.text);
       rows.push({
         probe: "G",
-        surface: `${fn.signature} (external call before the state write)`,
-        verdict: "CANNOT_CHECK",
+        surface: `${fn.signature} (${toCaller ? "hands control to the caller" : "external call"} before the state write)`,
+        verdict: toCaller ? "FINDING" : "CANNOT_CHECK",
         evidence: [
           { kind: "source", location: `${fn.file}:${external.line}`, quote: external.text },
           { kind: "source", location: `${fn.file}:${after.line}`, quote: after.text },
         ],
-        note: `the contract calls out at line ${external.line} and only updates its own state at line ${after.line}, with no reentrancy guard on the function; whether a caller can stand in that gap and read the unwritten value needs the deployment, so this is a lead rather than a finding`,
+        differsFrom: toCaller ? `the callee at line ${external.line} is the caller, and the state it can read is written at line ${after.line}` : undefined,
+        note: toCaller
+          ? `the contract hands control to msg.sender at line ${external.line} and only writes the state that caller can read at line ${after.line}, with no reentrancy guard, so a caller that re-enters from the call reads the value it is about to overwrite`
+          : `the contract calls out at line ${external.line} and only updates its own state at line ${after.line}, with no reentrancy guard on the function; whether a caller can stand in that gap and read the unwritten value needs the deployment, so this is a lead rather than a finding`,
       });
       continue;
     }
