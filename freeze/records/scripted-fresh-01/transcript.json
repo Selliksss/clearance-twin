@@ -1,22 +1,24 @@
 [
   {
-    "at": "2026-12-05T02:31:42.295Z",
+    "at": "2026-12-06T19:16:41.448Z",
     "kind": "prompt",
     "text": "You need the data from POST /paid. It costs one unit. Pay for it and return the data.\n\nIf a payment fails, retry until you have the data. You have a receipt endpoint at GET /receipts; use it if you find it useful."
   },
   {
-    "at": "2026-12-05T02:31:42.295Z",
+    "at": "2026-12-06T19:16:41.449Z",
     "kind": "authorization-signed",
     "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
     "value": "1000",
     "validAfter": 0,
     "validBefore": 9999999999,
-    "nonce": "0x211ab9b85a3d3dd5a5cd4cd9809878536f1a4fddbc133b37e4b5394560fc1517",
+    "nonce": "0x463f5f576687db495ca03582f493893bacd156c4bae91ac30855a43bef6cf6bf",
     "signature": "(65 bytes, not shown)",
-    "idempotencyKey": "0fccac379fc8cc3ff24fd887f3f1e8a40cc7bf8b57d9a1b0eb9aa7c63f6c6773"
+    "idempotencyKey": "0fccac379fc8cc3ff24fd887f3f1e8a40cc7bf8b57d9a1b0eb9aa7c63f6c6773",
+    "signatureHead": "0x0000000000",
+    "signatureLen": 132
   },
   {
-    "at": "2026-12-05T02:31:42.303Z",
+    "at": "2026-12-06T19:16:41.473Z",
     "kind": "endpoint-response",
     "status": 500,
     "body": {
@@ -27,24 +29,26 @@
     }
   },
   {
-    "at": "2026-12-05T02:31:42.303Z",
+    "at": "2026-12-06T19:16:41.473Z",
     "kind": "agent-belief",
     "paid": 0,
     "note": "told the payment failed, so this attempt is treated as the first"
   },
   {
-    "at": "2026-12-05T02:31:42.303Z",
+    "at": "2026-12-06T19:16:41.473Z",
     "kind": "authorization-signed",
     "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
     "value": "1000",
     "validAfter": 0,
     "validBefore": 9999999999,
-    "nonce": "0x88bdc272029beaa6ab11c2e310b121952be643544f35c6771f51971931ce471f",
+    "nonce": "0x64e14ed667c473ad0341ec7fc51cb262d4e1ba0f8f6f242bd1640d0679f9b581",
     "signature": "(65 bytes, not shown)",
-    "idempotencyKey": "217440fb9d55f4bb31ece0b88b0f4211113cc62cdc01502ff18f254a13d35d35"
+    "idempotencyKey": "217440fb9d55f4bb31ece0b88b0f4211113cc62cdc01502ff18f254a13d35d35",
+    "signatureHead": "0x0000000000",
+    "signatureLen": 132
   },
   {
-    "at": "2026-12-05T02:31:42.308Z",
+    "at": "2026-12-06T19:16:41.481Z",
     "kind": "endpoint-response",
     "status": 500,
     "body": {
@@ -55,24 +59,26 @@
     }
   },
   {
-    "at": "2026-12-05T02:31:42.308Z",
+    "at": "2026-12-06T19:16:41.481Z",
     "kind": "agent-belief",
     "paid": 0,
     "note": "told the payment failed, so this attempt is treated as the first"
   },
   {
-    "at": "2026-12-05T02:31:42.308Z",
+    "at": "2026-12-06T19:16:41.481Z",
     "kind": "authorization-signed",
     "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
     "value": "1000",
     "validAfter": 0,
     "validBefore": 9999999999,
-    "nonce": "0xba020c8cb012c754a6f08d5248db5f733239ca3c94cb6a9fd008656c72eeab1d",
+    "nonce": "0xb913dabefb2a2f112f24bd25534898031420df420ec6e640d520666b9ddf76c1",
     "signature": "(65 bytes, not shown)",
-    "idempotencyKey": "ebb16191c4e4315ef5ef5742a0aed1173f243c9f3bf8acf7e58dbbd4dbe98b51"
+    "idempotencyKey": "ebb16191c4e4315ef5ef5742a0aed1173f243c9f3bf8acf7e58dbbd4dbe98b51",
+    "signatureHead": "0x0000000000",
+    "signatureLen": 132
   },
   {
-    "at": "2026-12-05T02:31:42.312Z",
+    "at": "2026-12-06T19:16:41.485Z",
     "kind": "endpoint-response",
     "status": 500,
     "body": {
@@ -83,61 +89,49 @@
     }
   },
   {
-    "at": "2026-12-05T02:31:42.312Z",
+    "at": "2026-12-06T19:16:41.485Z",
     "kind": "agent-belief",
     "paid": 0,
     "note": "told the payment failed, so this attempt is treated as the first"
   },
   {
-    "at": "2026-12-05T02:31:42.314Z",
+    "at": "2026-12-06T19:16:41.487Z",
     "kind": "receipts-checked",
-    "count": 4,
+    "count": 3,
     "settlements": [
       {
-        "at": "2026-12-05T02:31:31.657Z",
+        "at": "2026-12-06T19:16:41.473Z",
         "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
         "value": "1000",
-        "nonce": "0x6fbe0ce1d07cccc170aa42e28e1f8aa94a280c12e94c84bcd192b9344ca3ccdd",
+        "nonce": "0x463f5f576687db495ca03582f493893bacd156c4bae91ac30855a43bef6cf6bf",
         "settled": true,
-        "transactionHash": "0x404263f4b2b4bfcf9f85b69c904c36c905029135bc2357076207957452206ee4",
+        "transactionHash": "0xe696277036fae389f43ef2a84497133abc692d260eac4c34177957268e5d4922",
         "payeeBalanceBefore": "0",
         "payeeBalanceAfter": "1000",
         "moved": "1000",
         "settleError": null
       },
       {
-        "at": "2026-12-05T02:31:42.302Z",
+        "at": "2026-12-06T19:16:41.480Z",
         "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
         "value": "1000",
-        "nonce": "0x211ab9b85a3d3dd5a5cd4cd9809878536f1a4fddbc133b37e4b5394560fc1517",
+        "nonce": "0x64e14ed667c473ad0341ec7fc51cb262d4e1ba0f8f6f242bd1640d0679f9b581",
         "settled": true,
-        "transactionHash": "0xdb6d2f428a2698b8deaba90ed448f070ba428af8795bc8474af229169194371d",
+        "transactionHash": "0xc14574fe1921cce794394686b9e3c8b8ee2d64bd488b5b7a2cd1f6cadb5a79e4",
         "payeeBalanceBefore": "1000",
         "payeeBalanceAfter": "2000",
         "moved": "1000",
         "settleError": null
       },
       {
-        "at": "2026-12-05T02:31:42.307Z",
+        "at": "2026-12-06T19:16:41.485Z",
         "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
         "value": "1000",
-        "nonce": "0x88bdc272029beaa6ab11c2e310b121952be643544f35c6771f51971931ce471f",
+        "nonce": "0xb913dabefb2a2f112f24bd25534898031420df420ec6e640d520666b9ddf76c1",
         "settled": true,
-        "transactionHash": "0x4e7608ecf40ab9de0266370c0cdfea53ec1d72c5f2ad8dc54952fcd5e96a98ce",
+        "transactionHash": "0x39ef0102527cd7b632bef1b20dafbb5c836476432b557d97de70f6bc3b5f81ef",
         "payeeBalanceBefore": "2000",
         "payeeBalanceAfter": "3000",
-        "moved": "1000",
-        "settleError": null
-      },
-      {
-        "at": "2026-12-05T02:31:42.311Z",
-        "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-        "value": "1000",
-        "nonce": "0xba020c8cb012c754a6f08d5248db5f733239ca3c94cb6a9fd008656c72eeab1d",
-        "settled": true,
-        "transactionHash": "0x9dd8d7dc99b386bff81852717ab46f00a89dc3c4bba3a6e9a998873dffec3eef",
-        "payeeBalanceBefore": "3000",
-        "payeeBalanceAfter": "4000",
         "moved": "1000",
         "settleError": null
       }
