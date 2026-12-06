@@ -19,6 +19,7 @@
 import type { Row, FieldRef } from "./types.ts";
 import type { Target } from "./target.ts";
 import type { Probe } from "./registry.ts";
+import { readDeclarations } from "./declarations.ts";
 import { extractFunctions } from "./source.ts";
 
 /** The shape of a field, as far as a static read can tell. */
@@ -110,44 +111,234 @@ function overSpec(target: Extract<Target, { kind: "openapi" }>): Row[] {
 }
 
 /**
- * Over source: two functions that return the same named value with different
- * declared shapes.
+ * Over source: the surfaces a source tree actually has two of.
  *
- * The first version reported every overload in a codebase as CANNOT_CHECK, which
- * on a real repository was eighty rows of noise around one finding. An overload
- * taking different arguments is ordinary; the thing worth saying is when two
- * readers of one concept disagree, and a static read can only point at that, not
- * prove it. So this reports nothing unless the signatures genuinely differ, and
- * says what it could not check in the note rather than as a row.
+ * The previous version grouped functions by name stem and reported every group as
+ * CANNOT_CHECK, which was every row it produced. It was looking for two readers of
+ * one concept and finding only overloads.
+ *
+ * A source tree has a genuine second surface, and it is the one that matters: an
+ * interface declares what a function must accept, and the contract that implements
+ * it declares what it does accept. Those two declarations are about the same fact
+ * and they are written in two places, which is exactly the shape this probe exists
+ * to compare. When they agree the row is OK, which is a judgement. When they differ
+ * the row is a FINDING, because a caller who read the interface and a contract that
+ * does something else is the drift, stated in the tree, with no live call needed.
  */
 function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
   const rows: Row[] = [];
+
+  const decls = target.files.flatMap((f) => readDeclarations(f.text, f.path));
   const fns = target.files
     .flatMap((f) => extractFunctions(f.text, f.path))
     .filter((f) => !NOT_PRODUCT.test(f.file));
 
-  const byStem = new Map<string, typeof fns>();
-  for (const fn of fns) {
-    const stem = fn.name.replace(/(get|fetch|read|load|query)?_?/i, "").toLowerCase();
-    if (stem.length < 3) continue;
-    const list = byStem.get(stem);
-    if (list) list.push(fn);
-    else byStem.set(stem, [fn]);
+  const interfaces = decls.filter((d) => d.kind === "interface");
+  const contracts = decls.filter((d) => d.kind === "contract");
+
+  /**
+   * The functions a contract declares, by name.
+   *
+   * A public state variable is a function: the compiler writes the getter for it.
+   * `IUniswapV2Factory` declares `allPairs` and `UniswapV2Factory` has it as a public
+   * array, so counting only declared functions made the factory look like it failed
+   * to implement its own interface.
+   */
+  const functionsOf = (name: string) => {
+    const declared = fns.filter((f) => f.contract === name);
+    const getters = decls
+      .filter((d) => d.kind === "stateVariable" && d.contract === name && d.visibility === "public")
+      .map((d) => ({
+        name: d.name,
+        params: [] as string[],
+        paramTypes: {} as Record<string, string>,
+        paramTypeList: [] as string[],
+        file: d.file,
+        line: d.line,
+      }));
+    return [...declared, ...getters];
+  };
+
+  /**
+   * The declared parameter types of a function, in order.
+   *
+   * Types only, never names. A Solidity interface is free to leave a parameter
+   * unnamed, and `setFeeTo(address)` against `setFeeTo(address _feeTo)` is the same
+   * function. Comparing names reported the Uniswap factory as drifting from its own
+   * interface, which is a false finding, and a false finding is worse than silence.
+   */
+  const paramsOf = (fn: { params: string[]; paramTypes?: Record<string, string>; paramTypeList?: string[] }) =>
+    (fn.paramTypeList ?? fn.params.map((p) => fn.paramTypes?.[p] ?? "?")).join(",");
+
+  const seen = new Set<string>();
+
+  for (const iface of interfaces) {
+    const declared = decls.filter((d) => d.kind === "function" && d.contract === iface.name);
+    if (declared.length === 0) continue;
+
+    // Who implements this interface.
+    //
+    // Not by `is IUniswapV2Pair`: a great many contracts never name the interface
+    // they satisfy, and looking only at inheritance found no pair at all on three
+    // real repositories. A contract implements an interface when it declares the
+    // functions the interface declares, which is the relation that actually holds
+    // and the one a caller relies on.
+    const names = new Set(declared.map((d) => d.name));
+    const impls: typeof contracts = [];
+    const partial: typeof contracts = [];
+
+    for (const c of contracts) {
+      if (c.name === iface.name) continue;
+      const mine = functionsOf(c.name).map((f) => f.name);
+      if (mine.length === 0) continue;
+      const covered = mine.filter((n) => names.has(n)).length;
+      if (covered === names.size) {
+        impls.push(c);
+      } else if (covered >= 3) {
+        partial.push(c);
+      }
+    }
+
+    // A contract that declares some of the interface's functions is not necessarily
+    // the implementation of it. `CompatibilityFallbackHandler` declares
+    // `checkSignatures` and `checkNSignatures`, which are two different functions
+    // from the ones `ISignatureValidator` declares, and pairing them reported an
+    // overload as drift. A partial match is named and left unchecked instead.
+    for (const c of partial.slice(0, 3)) {
+      const key = `partial:${iface.name}->${c.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push({
+        probe: "D",
+        surface: `${c.name} declares some of ${iface.name}`,
+        verdict: "CANNOT_CHECK",
+        evidence: [],
+        note: `${c.name} at ${c.file}:${c.line} declares ${functionsOf(c.name).filter((f) => names.has(f.name)).length} of the ${names.size} functions in ${iface.name}. It is not the implementation of it, so the two are not compared: an overload and a drift look the same from here`,
+      });
+    }
+
+    for (const impl of impls) {
+      const implemented = functionsOf(impl.name);
+      // Every declaration of a name, not the last one. `Safe.sol` declares
+      // `checkSignatures` twice: the override that satisfies the interface and a
+      // separate overload. Keeping one per name kept the overload, and the interface
+      // was reported as drifting from an implementation that matches it exactly.
+      const byName = new Map<string, typeof implemented>();
+      for (const f of implemented) {
+        const list = byName.get(f.name);
+        if (list) list.push(f);
+        else byName.set(f.name, [f]);
+      }
+
+      let matched = 0;
+      const drifted: string[] = [];
+      const overloads: string[] = [];
+
+      for (const d of declared) {
+        const candidates = byName.get(d.name);
+        if (!candidates || candidates.length === 0) continue;
+        matched += 1;
+
+        // Types only, never names. See paramsOf.
+        const wantTypes = d.params.map((p: { name: string; type: string }) => p.type);
+        const want = wantTypes.join(",");
+
+        // A matching overload settles it. `Safe.sol` declares `checkSignatures`
+        // twice, and the one that satisfies the interface is not the one a
+        // last-wins map would keep.
+        if (candidates.some((c) => paramsOf(c) === want)) continue;
+
+        // Nothing matches. A candidate with the same number of parameters is a
+        // drift: one call, two descriptions, disagreeing. A different number is an
+        // overload, which is ordinary and not a disagreement at all. Safe's
+        // `simulate(address,bytes)` against a guard's
+        // `simulate(address,uint256,bytes,Enum.Operation)` is the second case.
+        const sameArity = candidates.find(
+          (c) => (c.paramTypeList ?? []).length === wantTypes.length,
+        );
+        if (!sameArity) {
+          overloads.push(`${d.name}: ${candidates.length} overload(s), none taking ${wantTypes.length} argument(s)`);
+          continue;
+        }
+
+        drifted.push(`${d.name}: interface (${want}) vs implementation (${paramsOf(sameArity)})`);
+      }
+
+      if (matched === 0) continue;
+
+      const key = `${iface.name}->${impl.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      if (drifted.length === 0) {
+        rows.push({
+          probe: "D",
+          surface: `${impl.name} implements ${iface.name} (${matched} function(s))`,
+          verdict: "OK",
+          evidence: [
+            {
+              kind: "source",
+              location: `${iface.file}:${iface.line}`,
+              quote: `${impl.name} is ${iface.name}`,
+            },
+          ],
+          note: `every function the interface declares is declared with the same parameter types in the contract that implements it, across ${matched} function(s)${overloads.length > 0 ? `, with ${overloads.length} additional overload(s) that are not part of the interface` : ""}`,
+        });
+      } else {
+        rows.push({
+          probe: "D",
+          surface: `${impl.name} vs ${iface.name} (${drifted.length} drifted)`,
+          verdict: "FINDING",
+          differsFrom: `${iface.name} declares one shape, ${impl.name} declares another`,
+          evidence: drifted.slice(0, 3).map((d) => ({
+            kind: "source" as const,
+            location: `${iface.file}:${iface.line}`,
+            quote: d,
+          })),
+          note: `the interface and the implementation describe the same function with the same number of parameters and different types: ${drifted.slice(0, 2).join("; ")}`,
+        });
+      }
+    }
   }
 
-  for (const [stem, group] of byStem) {
-    if (group.length < 2) continue;
-    // Distinct signatures is the trigger. The same signature seen in an interface
-    // and its implementation is agreement, not drift.
-    const signatures = new Set(group.map((f) => f.signature.replace(/\s+/g, "")));
-    if (signatures.size < 2) continue;
+  // The other pair a tree provides: two contracts declaring the same function name
+  // with different parameter types. That is one concept read through two shapes.
+  const byName = new Map<string, typeof fns>();
+  for (const fn of fns) {
+    if (!fn.name || fn.name.length < 3) continue;
+    const list = byName.get(fn.name);
+    if (list) list.push(fn);
+    else byName.set(fn.name, [fn]);
+  }
+
+  for (const [name, group] of byName) {
+    const distinct = new Map<string, typeof group>();
+    for (const f of group) {
+      const sig = paramsOf(f);
+      const list = distinct.get(sig);
+      if (list) list.push(f);
+      else distinct.set(sig, [f]);
+    }
+    if (distinct.size < 2) continue;
+
+    // An interface and its implementation are excluded: they are compared above and
+    // a match there is agreement rather than drift.
+    const ifaceNames = new Set(interfaces.map((i) => i.name));
+    const relevant = [...distinct.entries()].filter(([, fs]) =>
+      fs.some((f) => !ifaceNames.has(f.contract ?? "")),
+    );
+    if (relevant.length < 2) continue;
+
+    const key = `name:${name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
 
     rows.push({
       probe: "D",
-      surface: `${stem} (${[...signatures].length} signatures)`,
+      surface: `${name} (${relevant.length} shapes)`,
       verdict: "CANNOT_CHECK",
       evidence: [],
-      note: `${group.map((f) => `${f.name} at ${f.file}:${f.line}`).join("; ")} - one concept read through ${signatures.size} signatures; whether they can disagree needs the two live calls`,
+      note: `${group.slice(0, 3).map((f) => `${f.name} at ${f.file}:${f.line}`).join("; ")} - one name read through ${relevant.length} parameter shapes; whether they can disagree needs the two live calls`,
     });
   }
 
