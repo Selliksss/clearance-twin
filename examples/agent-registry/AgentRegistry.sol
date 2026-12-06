@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
+// The fixture has to build, because the live half deploys it. See lib/ECDSA.sol.
+import "./lib/ECDSA.sol";
+
 /// A fixture shaped like the real findings, not like a tutorial.
 ///
 /// Two of the three defects Probe B and Probe E look for are here on purpose:
