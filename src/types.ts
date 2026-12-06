@@ -26,16 +26,36 @@ export type Verdict = "FINDING" | "OK" | "CANNOT_CHECK";
 export interface LiveQuestion {
   /** The file the contract is declared in, as a path the compiler can take. */
   file: string;
-  /** The contract to deploy, by name. */
+  /** The contract to deploy, by name. Empty when the target is already deployed. */
   contract: string;
-  /** What a run that reads `expected` would prove, in one line. */
+  /** What a run that succeeds would prove, in one line. */
   claim: string;
   /** Made as a stranger. `{stranger}` is replaced by that account's address. */
   call: { signature: string; args: string[] };
-  /** The read that settles it. `{stranger}` is replaced the same way. */
-  observe: { signature: string; args: string[] };
-  /** The value the read must return for the claim to hold. */
-  expected: string;
+  /** The read that settles a question about a value the caller supplied. */
+  observe?: { signature: string; args: string[] };
+  /** The value that read must return for the claim to hold. */
+  expected?: string;
+  /**
+   * The question is about money leaving the target, not about a value coming back.
+   *
+   * The run puts value into the target, calls it as a stranger with the stranger
+   * named as the payee, and compares the stranger's balance before and after. A
+   * finding is a balance that grew, and it carries the transaction it grew in.
+   */
+  value?: {
+    /** What the run puts into the target first, in wei. */
+    fundWei: string;
+    /**
+     * Set when the target is a real deployment rather than the source.
+     *
+     * A real contract is reached by forking the chain it lives on at a block, and
+     * calling it there. Nothing is compiled and nothing is deployed, because the
+     * flaw in a deployed contract usually depends on the state around it, and a fresh
+     * deployment reproduces neither.
+     */
+    fork?: { rpc: string; block: number; address: string };
+  };
 }
 
 /** One row of the report. */

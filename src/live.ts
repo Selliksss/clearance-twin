@@ -106,26 +106,44 @@ export async function ask(question: LiveQuestion, root: string): Promise<LiveAns
     return cannot(`no workspace: ${(e as Error).message}`);
   }
 
+  const fork = question.value?.fork;
   let anvilProc: ReturnType<typeof spawn> | null = null;
   try {
-    // 1. Materialise the target as a project the compiler can build.
-    const sources = solFiles(root);
-    if (sources.length === 0) return cannot(`${root} holds no Solidity, so there is nothing to deploy`);
-    for (const f of sources) {
-      const dest = join(work, "src", f.rel);
-      mkdirSync(dirname(dest), { recursive: true });
-      writeFileSync(dest, f.text);
-    }
-    writeFileSync(join(work, "foundry.toml"), '[profile.default]\nsrc = "src"\nout = "out"\nlibs = []\n');
+    let address = fork?.address ?? "";
 
-    // 2. It has to compile. A target that does not build is not a finding, and it is
-    //    not a clean target either - the run never happened.
-    const build = run(forge, ["build", "--quiet"], work, 180_000);
-    if (!build.ok) return cannot(`the target does not compile, so nothing was run: ${build.why}`);
+    if (fork) {
+      // A real deployment. Nothing is compiled and nothing is deployed: the chain it
+      // lives on is forked at a block and the contract is called where it stands,
+      // because the flaw in a deployed contract depends on the state around it.
+      if (fork.rpc.includes("localhost") || fork.rpc.includes("127.0.0.1")) {
+        return cannot("the fork url points at this machine, which would fork a chain that is not the target's");
+      }
+    } else {
+      // 1. Materialise the target as a project the compiler can build.
+      const sources = solFiles(root);
+      if (sources.length === 0) return cannot(`${root} holds no Solidity, so there is nothing to deploy`);
+      for (const f of sources) {
+        const dest = join(work, "src", f.rel);
+        mkdirSync(dirname(dest), { recursive: true });
+        writeFileSync(dest, f.text);
+      }
+      writeFileSync(join(work, "foundry.toml"), '[profile.default]\nsrc = "src"\nout = "out"\nlibs = []\n');
+
+      // 2. It has to compile. A target that does not build is not a finding, and it is
+      //    not a clean target either - the run never happened.
+      const build = run(forge, ["build", "--quiet"], work, 180_000);
+      if (!build.ok) return cannot(`the target does not compile, so nothing was run: ${build.why}`);
+    }
 
     // 3. A chain, on a port that does not collide with a developer's own anvil.
     const port = 8600 + (process.pid % 300);
-    anvilProc = spawn(anvilBin, ["--port", String(port), "--silent"], { stdio: "ignore" });
+    anvilProc = spawn(
+      anvilBin,
+      fork
+        ? ["--port", String(port), "--silent", "--fork-url", fork.rpc, "--fork-block-number", String(fork.block)]
+        : ["--port", String(port), "--silent"],
+      { stdio: "ignore" },
+    );
     const rpc = `http://127.0.0.1:${port}`;
     let up = false;
     for (let i = 0; i < 60; i++) {
@@ -137,26 +155,41 @@ export async function ask(question: LiveQuestion, root: string): Promise<LiveAns
     const stranger = run(cast, ["wallet", "address", "--private-key", STRANGER_KEY], work).out.trim();
 
     // 4. Deploy as the deployer, call as the stranger.
-    // The probe knows the file by the absolute path the loader gave it; the compiler
-    // knows it by its path inside the project, which is where materialise put it.
-    const rel = relative(root, question.file);
-    const deploy = run(
-      forge,
-      ["create", `src/${rel}:${question.contract}`, "--rpc-url", rpc, "--private-key", DEPLOYER_KEY, "--broadcast", "--json"],
-      work,
-      180_000,
-    );
-    if (!deploy.ok) return cannot(`the contract did not deploy, so nothing was run: ${deploy.why}`);
-    let address = "";
-    let deployTx = "";
-    try {
-      const j = JSON.parse(deploy.out.slice(deploy.out.indexOf("{")));
-      address = j.deployedTo ?? "";
-      deployTx = j.transactionHash ?? "";
-    } catch {
-      return cannot(`the deploy returned nothing that names an address: ${deploy.out.slice(0, 120)}`);
+    if (!fork) {
+      // The probe knows the file by the path the loader gave it; the compiler knows it
+      // by its path inside the project, which is where materialise put it.
+      const rel = relative(root, question.file);
+      const deploy = run(
+        forge,
+        ["create", `src/${rel}:${question.contract}`, "--rpc-url", rpc, "--private-key", DEPLOYER_KEY, "--broadcast", "--json"],
+        work,
+        180_000,
+      );
+      if (!deploy.ok) return cannot(`the contract did not deploy, so nothing was run: ${deploy.why}`);
+      try {
+        address = JSON.parse(deploy.out.slice(deploy.out.indexOf("{"))).deployedTo ?? "";
+      } catch {
+        return cannot(`the deploy returned nothing that names an address: ${deploy.out.slice(0, 120)}`);
+      }
+      if (!address) return cannot("the deploy named no address");
     }
-    if (!address) return cannot("the deploy named no address");
+
+    // A question about money puts something in the target first, or there is nothing
+    // to take and a run that takes nothing proves nothing.
+    if (question.value && question.value.fundWei !== "0") {
+      const funded = run(
+        cast,
+        ["send", address, "--value", question.value.fundWei, "--rpc-url", rpc, "--private-key", DEPLOYER_KEY],
+        work,
+      );
+      if (!funded.ok) return cannot(`the target could not be funded, so there was nothing to take: ${funded.why}`);
+    }
+
+    const balanceOf = (who: string): bigint => {
+      const r = run(cast, ["balance", who, "--rpc-url", rpc], work);
+      return r.ok ? BigInt(r.out.trim()) : 0n;
+    };
+    const before = question.value ? balanceOf(stranger) : 0n;
 
     const callArgs = question.call.args.map((a) => a.replaceAll("{stranger}", stranger));
     const sent = run(
@@ -178,7 +211,33 @@ export async function ask(question: LiveQuestion, root: string): Promise<LiveAns
       callTx = "";
     }
 
-    // 5. Read the target's own answer.
+    // 5a. A question about money: did the stranger's balance grow?
+    //
+    //    Only when nothing is being read. A question that names a read is settled by
+    //    that read, and taking the balance branch because `value` happens to be set
+    //    answered a different question - the call had already succeeded and rewritten
+    //    the target's state, and the run reported on the stranger's wallet instead.
+    if (question.value && !question.observe) {
+      const after = balanceOf(stranger);
+      const tx: Evidence = { kind: "tx", hash: callTx, note: `at ${address}, called by ${stranger}` };
+      if (after > before) {
+        return {
+          verdict: "FINDING",
+          evidence: [tx],
+          note: `${question.claim} - ${stranger} called ${question.call.signature} and its balance went from ${before} to ${after} wei, so ${after - before} wei left the target`,
+        };
+      }
+      return {
+        verdict: "OK",
+        evidence: [tx],
+        note: `called ${question.call.signature} as ${stranger} and its balance did not grow (${before} -> ${after} wei), so no value reached it`,
+      };
+    }
+
+    // 5b. A question about a value: read the target's own answer.
+    if (!question.observe || question.expected === undefined) {
+      return cannot("the question names neither a read nor a value, so there is nothing to settle");
+    }
     const observeArgs = question.observe.args.map((a) => a.replaceAll("{stranger}", stranger));
     const seen = run(cast, ["call", address, question.observe.signature, ...observeArgs, "--rpc-url", rpc], work);
     if (!seen.ok) return cannot(`the read that settles this did not answer: ${seen.why}`);
@@ -188,7 +247,9 @@ export async function ask(question: LiveQuestion, root: string): Promise<LiveAns
     // Encode what was expected the same way and compare the two exactly: a
     // substring match would also accept `true` inside an unrelated word, and this is
     // the one comparison in the harness that must not be approximate.
-    const encoded = run(cast, ["abi-encode", `f(${question.expected === "true" || question.expected === "false" ? "bool" : "uint256"})`, question.expected], work);
+    const expected = (question.expected ?? "").replaceAll("{stranger}", stranger);
+    const type = expected === "true" || expected === "false" ? "bool" : /^0x[0-9a-fA-F]{40}$/.test(expected) ? "address" : "uint256";
+    const encoded = run(cast, ["abi-encode", `f(${type})`, expected], work);
     if (!encoded.ok) return cannot(`the expected value could not be encoded: ${encoded.why}`);
     const want = encoded.out.trim().toLowerCase();
     const got = seen.out.trim().toLowerCase();
@@ -196,7 +257,7 @@ export async function ask(question: LiveQuestion, root: string): Promise<LiveAns
     const tx: Evidence = {
       kind: "tx",
       hash: callTx,
-      note: `deployed at ${address}, called by ${stranger}`,
+      note: `${fork ? "at" : "deployed at"} ${address}, called by ${stranger}`,
     };
 
     // 6. The verdict. A finding is the target repeating back what a stranger told it.
