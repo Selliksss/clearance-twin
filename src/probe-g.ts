@@ -139,6 +139,49 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
       continue;
     }
 
+    // 3. The ordering that is correct, stated as a judgement.
+    //
+    //    A function that both writes its own state and hands control outside is the
+    //    case this probe exists for, and until now it produced a row only when the
+    //    order was wrong. A function that settles its state before it calls out is
+    //    the answer the probe is looking for, and saying so is the difference between
+    //    a tool that found nothing and a tool that looked.
+    if (external && writes.length > 0 && !writes.some((w) => w.line > external.line)) {
+      // A guard that runs after the call out is not settled state, it is the window
+      // rule 2 exists to describe. Reporting this as ordered would hide the case the
+      // probe is for: `limit[who] = amount; token.safeTransfer(...); require(amount
+      // <= 1000)`. The write is before the call, and the check on the value written
+      // is after it.
+      const guardAfterCall = fn.guards.some((g) => g.line > external.line);
+      if (!guardAfterCall) {
+        const last = writes[writes.length - 1]!;
+        rows.push({
+          probe: "G",
+          surface: `${fn.signature} (state settled before the call out)`,
+          verdict: "OK",
+          evidence: [
+            { kind: "source", location: `${fn.file}:${last.line}`, quote: last.text },
+            { kind: "source", location: `${fn.file}:${external.line}`, quote: external.text },
+          ],
+          note: `the contract updates its own state at line ${last.line} and only then calls out at line ${external.line}, and no check runs after the call. A caller that re-enters from it reads the settled value, not the one being written`,
+        });
+        continue;
+      }
+    }
+
+    // A function that hands control outside and writes nothing is the other half of
+    // the same statement: there is no state to be caught mid-write.
+    if (external && writes.length === 0) {
+      rows.push({
+        probe: "G",
+        surface: `${fn.signature} (calls out, writes no state)`,
+        verdict: "OK",
+        evidence: [{ kind: "source", location: `${fn.file}:${external.line}`, quote: external.text }],
+        note: "this function calls out and writes no state of its own, so there is nothing a re-entrant caller could read half-written",
+      });
+      continue;
+    }
+
     // 2. A guard written after the assignment of the value it constrains.
     //
     //    Only a defect when something external happens in between. A revert undoes
