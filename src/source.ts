@@ -43,6 +43,16 @@ export interface SourceFunction {
   bases?: string[];
   /** Parameter name to declared type, e.g. `{ to: "address" }`. */
   paramTypes?: Record<string, string>;
+  /**
+   * The declared type of each parameter, in order.
+   *
+   * The name-keyed map above cannot describe a function whose parameters are left
+   * unnamed, which is ordinary in a Solidity override: `checkTransaction` in a Safe
+   * guard declares seven parameters with no names, every one of them wrote to the
+   * same key, and the last won. Comparing types through that map reported twelve
+   * guards as drifting from their interface when they match it exactly.
+   */
+  paramTypeList?: string[];
   /** `external`, `public`, `internal` or `private`. */
   visibility?: string;
   /** `payable`, `view`, `pure` or undefined. */
@@ -58,6 +68,15 @@ export interface Guard {
   expression: string;
   /** Line number. */
   line: number;
+  /**
+   * The message the code states with the check, when it states one.
+   *
+   * `require(ok, "Must be the owner")` publishes a rule in the same breath as it
+   * enforces one. The message is the project's own sentence about itself, which is
+   * what Probe C compares code against, and without it C had nothing to read on a
+   * target whose README promises nothing.
+   */
+  message?: string;
 }
 
 /** A guard that mentions a parameter is the interesting kind. */

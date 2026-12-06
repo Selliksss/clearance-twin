@@ -48,16 +48,38 @@ function walk(node: unknown, visit: (n: AnyNode) => void): void {
   }
 }
 
-/** The type of a parameter, as the parse reports it. */
-function typeNameOf(p: AnyNode): string {
+/**
+ * The declared type of a parameter or variable.
+ *
+ * The parse reports an elementary type as a `name`, a user-defined one as a
+ * `namePath`, and an array as a base type wrapped in a count of brackets. Reading
+ * `name` alone returned the node kind, `UserDefinedTypeName`, for anything the file
+ * declares itself, which made `Enum.Operation` and `Enum.Operation` look like two
+ * different types and reported twelve Safe guards as drifting from their interface.
+ */
+export function typeNameOf(p: AnyNode): string {
   const t = p.typeName as AnyNode | undefined;
   if (!t) return "unknown";
-  if (typeof t.name === "string") {
-    // Arrays carry the base type in `baseTypeName`.
-    const base = (t.baseTypeName as AnyNode | undefined)?.name;
-    return typeof base === "string" ? `${base}[]` : t.name;
+  switch (t.type) {
+    case "ElementaryTypeName":
+      return typeof t.name === "string" ? t.name : "unknown";
+    case "UserDefinedTypeName":
+      return typeof t.namePath === "string"
+        ? t.namePath
+        : typeof t.name === "string"
+          ? t.name
+          : "unknown";
+    case "ArrayTypeName": {
+      const base = typeNameOf({ type: "param", typeName: t.baseTypeName } as AnyNode);
+      return `${base}[]`;
+    }
+    case "Mapping":
+      return "mapping";
+    case "FunctionTypeName":
+      return "function";
+    default:
+      return typeof t.name === "string" ? t.name : (t.type ?? "unknown");
   }
-  return t.type ?? "unknown";
 }
 
 /**
@@ -92,7 +114,14 @@ function guardsIn(body: unknown, text: string): Guard[] {
               : first && typeof first.name === "string"
                 ? first.name
                 : "";
-        guards.push({ kind: name, expression: expr, line });
+        // The second argument is the message, when it is a literal. It is the rule
+        // the project states about itself, quoted at the point of enforcement.
+        const second = args[1];
+        const message =
+          second && second.type === "StringLiteral" && typeof second.value === "string"
+            ? second.value
+            : undefined;
+        guards.push({ kind: name, expression: expr, line, message });
       }
     }
 
@@ -197,6 +226,7 @@ export function readSolidity(text: string, file: string): SolidityContract[] {
       // A constructor has no name; the slice above still gives it a body, and calling
       // it by an empty name would make every constructor a sibling of every other.
       const types = ((node.parameters as AnyNode[] | undefined) ?? []).map((p) => typeNameOf(p));
+      const paramTypeList = types;
 
       // Resolve the applied modifiers into their own guards. Kept as separate guard
       // entries whose `kind` names the modifier, so a row can quote where the check
@@ -223,6 +253,7 @@ export function readSolidity(text: string, file: string): SolidityContract[] {
         contract: name,
         bases,
         paramTypes,
+        paramTypeList,
         visibility: typeof node.visibility === "string" ? node.visibility : undefined,
         stateMutability: typeof node.stateMutability === "string" ? node.stateMutability : undefined,
         modifiers,
