@@ -1,0 +1,654 @@
+{
+  "target": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account",
+  "kind": "source",
+  "skippedProbes": [
+    {
+      "id": "A",
+      "question": "does a sibling operation carry the constraint its twin carries?"
+    }
+  ],
+  "rows": [
+    {
+      "probe": "B",
+      "surface": "checkContractSignature(owner,dataHash,signatures,offset) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/Safe.sol:270",
+          "quote": "checkContractSignature takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "addOwnerWithThreshold(owner,_threshold) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/OwnerManager.sol:76",
+          "quote": "addOwnerWithThreshold takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "removeOwner(prevOwner,owner,_threshold) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/OwnerManager.sol:89",
+          "quote": "removeOwner takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "requireIsValidOwner(owner) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/OwnerManager.sol:118",
+          "quote": "requireIsValidOwner takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "requireCanAddOwner(owner) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/OwnerManager.sol:128",
+          "quote": "requireCanAddOwner takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "requireCanRemoveOwner(prevOwner,owner) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/OwnerManager.sol:139",
+          "quote": "requireCanRemoveOwner takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "isOwner(owner) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/OwnerManager.sol:167",
+          "quote": "isOwner takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "validateContractSignature(owner,dataHash,signature) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/common/SecuredSignatureValidator.sol:20",
+          "quote": "validateContractSignature takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "addOwnerWithThreshold(owner,_threshold) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/interfaces/IOwnerManager.sol:40",
+          "quote": "addOwnerWithThreshold takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "removeOwner(prevOwner,owner,_threshold) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/interfaces/IOwnerManager.sol:52",
+          "quote": "removeOwner takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "isOwner(owner) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/interfaces/IOwnerManager.sol:89",
+          "quote": "isOwner takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "approvedHashes(owner,messageHash) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/interfaces/ISafe.sol:213",
+          "quote": "approvedHashes takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "C",
+      "surface": "verify contracts on Etherscan",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/README.md:54",
+          "quote": "This will deploy the contracts deterministically and verify the contracts on Etherscan using [Solidity 0.7.6](https://github.com/ethereum/solidity/releases/tag/"
+        }
+      ],
+      "note": "the project promises to verify contracts on Etherscan and no guard in the files read mentions it; that is a lead for the live target, not a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "C",
+      "surface": "require replay protection making it",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/README.md:87",
+          "quote": "Some networks require replay protection, making it incompatible with the default deployment process as it relies on a presigned transaction without replay prote"
+        }
+      ],
+      "note": "the project promises to require replay protection making it and no guard in the files read mentions it; that is a lead for the live target, not a contradiction, because the rule may be kept somewhere this read cannot see"
+    },
+    {
+      "probe": "D",
+      "surface": "checksignatures (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "checkSignatures at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/Safe.sol:301; checkSignatures at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/Safe.sol:425; checkSignatures at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/interfaces/ISafe.sol:129 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "checknsignatures (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "checkNSignatures at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/Safe.sol:442; checkNSignatures at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/interfaces/ISafe.sol:142 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "checkafterexecution (3 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "checkAfterExecution at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/GuardManager.sol:51; checkAfterExecution at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/examples/guards/DebugTransactionGuard.sol:84; checkAfterExecution at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/examples/guards/DelegateCallTransactionGuard.sol:51; checkAfterExecution at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/examples/guards/OnlyOwnersGuard.sol:48; checkAfterExecution at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/examples/guards/ReentrancyTransactionGuard.sol:66 - one concept read through 3 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "supportsinterface (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "supportsInterface at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/GuardManager.sol:61; supportsInterface at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/ModuleManager.sol:50; supportsInterface at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/examples/guards/BaseGuard.sol:14; _supportsInterface at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/ExtensibleFallbackHandler.sol:20; supportsInterface at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/TokenCallbackHandler.sol:60; supportsInterface at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/ERC165Handler.sol:93; _supportsInterface at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/ERC165Handler.sol:108; supportsInterface at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/interfaces/IERC165.sol:17 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "checkaftermoduleexecution (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "checkAfterModuleExecution at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/ModuleManager.sol:40; checkAfterModuleExecution at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/examples/guards/DebugTransactionGuard.sol:116; checkAfterModuleExecution at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/examples/guards/DelegateCallTransactionGuard.sol:76; checkAfterModuleExecution at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/examples/guards/ReentrancyTransactionGuard.sol:96 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "isvalidsignature (4 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "isValidSignature at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/CompatibilityFallbackHandler.sol:73; isValidSignature at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/SignatureVerifierMuxer.sol:8; isValidSignature at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/SignatureVerifierMuxer.sol:93; isValidSignature at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/interfaces/ISignatureValidator.sol:30 - one concept read through 4 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "onerc721received (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "onERC721Received at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/TokenCallbackHandler.sol:42; onERC721Received at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/TokenCallbacks.sol:43; onERC721Received at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/interfaces/ERC721TokenReceiver.sol:23 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "setsafemethod (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "_setSafeMethod at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/ExtensibleBase.sol:45; setSafeMethod at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/FallbackHandler.sol:7; setSafeMethod at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/FallbackHandler.sol:24 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "chainid (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "chainId at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/libraries/SafeToL2Setup.sol:74; getChainId at /Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/proxies/SafeProxyFactory.sol:166 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "E",
+      "surface": "emit SafeSetup (1/5 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/Safe.sol:121",
+          "quote": "emit SafeSetup(msg.sender, _owners, _threshold, to, fallbackHandler)"
+        }
+      ],
+      "note": "4 of 5 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ApproveHash (2/2 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/Safe.sol:453",
+          "quote": "emit ApproveHash(hashToApprove, msg.sender)"
+        }
+      ],
+      "note": "every field of ApproveHash comes from the caller in approveHash, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit SafeModuleTransaction (5/5 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/SafeL2.sol:95",
+          "quote": "emit SafeModuleTransaction(msg.sender, to, value, data, operation)"
+        }
+      ],
+      "note": "every field of SafeModuleTransaction comes from the caller in onBeforeExecTransactionFromModule, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ChangedFallbackHandler (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/FallbackManager.sol:48",
+          "quote": "emit ChangedFallbackHandler(handler)"
+        }
+      ],
+      "note": "every field of ChangedFallbackHandler comes from the caller in setFallbackHandler, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ChangedGuard (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/GuardManager.sol:87",
+          "quote": "emit ChangedGuard(guard)"
+        }
+      ],
+      "note": "every field of ChangedGuard comes from the caller in setGuard, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ExecutionFromModuleSuccess (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/ModuleManager.sol:135",
+          "quote": "emit ExecutionFromModuleSuccess(msg.sender)"
+        }
+      ],
+      "note": "every field of ExecutionFromModuleSuccess comes from the caller in postModuleExecution, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ExecutionFromModuleFailure (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/ModuleManager.sol:136",
+          "quote": "emit ExecutionFromModuleFailure(msg.sender)"
+        }
+      ],
+      "note": "every field of ExecutionFromModuleFailure comes from the caller in postModuleExecution, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit EnabledModule (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/ModuleManager.sol:149",
+          "quote": "emit EnabledModule(module)"
+        }
+      ],
+      "note": "every field of EnabledModule comes from the caller in enableModule, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit DisabledModule (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/ModuleManager.sol:161",
+          "quote": "emit DisabledModule(module)"
+        }
+      ],
+      "note": "every field of DisabledModule comes from the caller in disableModule, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ChangedModuleGuard (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/ModuleManager.sol:280",
+          "quote": "emit ChangedModuleGuard(moduleGuard)"
+        }
+      ],
+      "note": "every field of ChangedModuleGuard comes from the caller in setModuleGuard, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit AddedOwner (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/OwnerManager.sol:81",
+          "quote": "emit AddedOwner(owner)"
+        }
+      ],
+      "note": "every field of AddedOwner comes from the caller in addOwnerWithThreshold, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit RemovedOwner (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/OwnerManager.sol:96",
+          "quote": "emit RemovedOwner(owner)"
+        }
+      ],
+      "note": "every field of RemovedOwner comes from the caller in removeOwner, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit RemovedOwner (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/OwnerManager.sol:110",
+          "quote": "emit RemovedOwner(oldOwner)"
+        }
+      ],
+      "note": "every field of RemovedOwner comes from the caller in swapOwner, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit AddedOwner (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/OwnerManager.sol:111",
+          "quote": "emit AddedOwner(newOwner)"
+        }
+      ],
+      "note": "every field of AddedOwner comes from the caller in swapOwner, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ChangedThreshold (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/base/OwnerManager.sol:154",
+          "quote": "emit ChangedThreshold(_threshold)"
+        }
+      ],
+      "note": "every field of ChangedThreshold comes from the caller in changeThreshold, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit SafeReceived (1/2 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/common/NativeCurrencyPaymentFallback.sol:16",
+          "quote": "emit SafeReceived(msg.sender, msg.value)"
+        }
+      ],
+      "note": "1 of 2 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit TransactionDetails (1/11 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/examples/guards/DebugTransactionGuard.sol:75",
+          "quote": "emit TransactionDetails(msg.sender, txHash, to, value, data, operation, safeTxGas, gasPrice > 0, nonce, signatures, executor)"
+        }
+      ],
+      "note": "10 of 11 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit GasUsage (3/4 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/examples/guards/DebugTransactionGuard.sol:88",
+          "quote": "emit GasUsage(msg.sender, txHash, nonce, success)"
+        }
+      ],
+      "note": "1 of 4 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit AddedInterface (1/2 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/ERC165Handler.sol:43",
+          "quote": "emit AddedInterface(safe, interfaceId)"
+        }
+      ],
+      "note": "1 of 2 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit RemovedInterface (1/2 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/ERC165Handler.sol:45",
+          "quote": "emit RemovedInterface(safe, interfaceId)"
+        }
+      ],
+      "note": "1 of 2 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ChangedSafeMethod (3/4 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/ExtensibleBase.sol:59",
+          "quote": "emit ChangedSafeMethod(safe, selector, oldMethod, newMethod)"
+        }
+      ],
+      "note": "1 of 4 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ChangedDomainVerifier (2/4 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/SignatureVerifierMuxer.sol:83",
+          "quote": "emit ChangedDomainVerifier(safe, domainSeparator, oldVerifier, newVerifier)"
+        }
+      ],
+      "note": "2 of 4 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ChangedMasterCopy (1/1 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/libraries/SafeToL2Setup.sol:67",
+          "quote": "emit ChangedMasterCopy(l2Singleton)"
+        }
+      ],
+      "note": "every field of ChangedMasterCopy comes from the caller in setupToL2, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ProxyCreation (1/2 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/proxies/SafeProxyFactory.sol:90",
+          "quote": "emit ProxyCreation(proxy, _singleton)"
+        }
+      ],
+      "note": "1 of 2 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit ProxyCreationL2 (3/4 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/proxies/SafeProxyFactory.sol:102",
+          "quote": "emit ProxyCreationL2(proxy, _singleton, initializer, saltNonce)"
+        }
+      ],
+      "note": "1 of 4 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "I",
+      "surface": "domainSeparator() (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/Safe.sol:459 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    },
+    {
+      "probe": "I",
+      "surface": "encodeMessageDataForSafe(safe,message) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/CompatibilityFallbackHandler.sol:51 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    },
+    {
+      "probe": "I",
+      "surface": "isValidSignature(_hash,signature) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/SignatureVerifierMuxer.sol:93 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    },
+    {
+      "probe": "I",
+      "surface": "defaultIsValidSignature(safe,_hash,signature) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/SignatureVerifierMuxer.sol:147 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    },
+    {
+      "probe": "I",
+      "surface": "encodeMessageData(domainSeparator,typeHash,message) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/handler/extensible/SignatureVerifierMuxer.sol:166 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    },
+    {
+      "probe": "I",
+      "surface": "getMessageHash(message) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/libraries/SignMessageLib.sol:41 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    },
+    {
+      "probe": "I",
+      "surface": "signature without a deadline",
+      "verdict": "FINDING",
+      "differsFrom": "a signature bound to one chain, one use and one moment",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/safe-global-safe-smart-account/contracts/Safe.sol:459",
+          "quote": "domainSeparator recovers a signature"
+        }
+      ],
+      "note": "a signature is recovered in this target and nothing in it mentions a deadline, so the same signature may be valid indefinitely"
+    }
+  ],
+  "dropped": []
+}

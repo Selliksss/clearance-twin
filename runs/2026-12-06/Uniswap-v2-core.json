@@ -1,0 +1,286 @@
+{
+  "target": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core",
+  "kind": "source",
+  "skippedProbes": [
+    {
+      "id": "A",
+      "question": "does a sibling operation carry the constraint its twin carries?"
+    }
+  ],
+  "rows": [
+    {
+      "probe": "A",
+      "surface": "_safeTransfer(token,to,value) (to)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "_safeTransfer(token,to,value) does not guard to where swap(amount0Out,amount1Out,to,data) does, but neither side moves value, so the impact is not established"
+    },
+    {
+      "probe": "A",
+      "surface": "mint(to) (to)",
+      "verdict": "FINDING",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:110",
+          "quote": "mint(to) - no guard on to"
+        },
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:159",
+          "quote": "swap(amount0Out,amount1Out,to,data) - require(to != _token0 && to != _token1)"
+        }
+      ],
+      "differsFrom": "swap(amount0Out,amount1Out,to,data) at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:159",
+      "note": "to is guarded in swap (require) and unguarded in mint, and one of the two moves value"
+    },
+    {
+      "probe": "A",
+      "surface": "burn(to) (to)",
+      "verdict": "FINDING",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:134",
+          "quote": "burn(to) - no guard on to"
+        },
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:159",
+          "quote": "swap(amount0Out,amount1Out,to,data) - require(to != _token0 && to != _token1)"
+        }
+      ],
+      "differsFrom": "swap(amount0Out,amount1Out,to,data) at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:159",
+      "note": "to is guarded in swap (require) and unguarded in burn, and one of the two moves value"
+    },
+    {
+      "probe": "A",
+      "surface": "skim(to) (to)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "skim(to) does not guard to where swap(amount0Out,amount1Out,to,data) does, but neither side moves value, so the impact is not established"
+    },
+    {
+      "probe": "B",
+      "surface": "_approve(owner,spender,value) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:52",
+          "quote": "_approve takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "permit(owner,spender,value,deadline,v,r,s) (owner)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:91",
+          "quote": "recoveredAddress != address(0) && recoveredAddress == owner"
+        }
+      ],
+      "note": "owner is compared against a value the caller does not control"
+    },
+    {
+      "probe": "B",
+      "surface": "nonces(owner) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2ERC20.sol:20",
+          "quote": "nonces takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "permit(owner,spender,value,deadline,v,r,s) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2ERC20.sol:22",
+          "quote": "permit takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "nonces(owner) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:20",
+          "quote": "nonces takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "B",
+      "surface": "permit(owner,spender,value,deadline,v,r,s) (owner)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:22",
+          "quote": "permit takes owner and applies no guard to it"
+        }
+      ],
+      "note": "owner is supplied by the caller and used unchecked; that alone is not wrong, and whether anything treats it as a fact about the caller needs the live target"
+    },
+    {
+      "probe": "C",
+      "surface": "(1 prose file(s))",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "no sentence in the documentation made a checkable promise about behaviour, so there is no published rule to test"
+    },
+    {
+      "probe": "D",
+      "surface": "mint (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "_mint at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:40; mint at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:110; mint at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:45 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "burn (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "_burn at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:46; burn at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:134; burn at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:46 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "approve (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "_approve at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:52; approve at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:63; approve at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IERC20.sol:14; approve at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2ERC20.sol:14; approve at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:14 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "transfer (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "_transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:57; transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:68; transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IERC20.sol:15; transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2ERC20.sol:15; transfer at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:15 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "setfeeto (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "setFeeTo at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:40; setFeeTo at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Factory.sol:15 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "setfeetosetter (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "setFeeToSetter at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Factory.sol:45; setFeeToSetter at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Factory.sol:16 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "D",
+      "surface": "initialize (2 signatures)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "initialize at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:66; initialize at /Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/interfaces/IUniswapV2Pair.sol:51 - one concept read through 2 signatures; whether they can disagree needs the two live calls"
+    },
+    {
+      "probe": "E",
+      "surface": "emit Transfer (1/2 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:49",
+          "quote": "emit Transfer(from, address(0)"
+        }
+      ],
+      "note": "1 of 2 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit Approval (3/3 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:54",
+          "quote": "emit Approval(owner, spender, value)"
+        }
+      ],
+      "note": "every field of Approval comes from the caller in _approve, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit Transfer (3/3 from the caller)",
+      "verdict": "CANNOT_CHECK",
+      "differsFrom": "an event that reports something the contract itself established",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:60",
+          "quote": "emit Transfer(from, to, value)"
+        }
+      ],
+      "note": "every field of Transfer comes from the caller in _transfer, so the record carries nothing the contract established; whether that is a defect depends on whether anything reads it as evidence, which the source does not say"
+    },
+    {
+      "probe": "E",
+      "surface": "emit Mint (1/3 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:130",
+          "quote": "emit Mint(msg.sender, amount0, amount1)"
+        }
+      ],
+      "note": "2 of 3 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit Burn (2/4 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:155",
+          "quote": "emit Burn(msg.sender, amount0, amount1, to)"
+        }
+      ],
+      "note": "2 of 4 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "E",
+      "surface": "emit Swap (4/6 from the caller)",
+      "verdict": "OK",
+      "evidence": [
+        {
+          "kind": "source",
+          "location": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2Pair.sol:186",
+          "quote": "emit Swap(msg.sender, amount0In, amount1In, amount0Out, amount1Out, to)"
+        }
+      ],
+      "note": "2 of 6 fields are derived by the contract, so the record carries something the caller did not write"
+    },
+    {
+      "probe": "I",
+      "surface": "permit(owner,spender,value,deadline,v,r,s) (hashes a structure)",
+      "verdict": "CANNOT_CHECK",
+      "evidence": [],
+      "note": "/Users/skv1k1/.hermes/cache/scratch/targets/Uniswap-v2-core/contracts/UniswapV2ERC20.sol:81 builds a digest from a structure; whether the values that execute are derived from the same structure, or built again elsewhere, is the thing to check and the static read cannot tell"
+    }
+  ],
+  "dropped": []
+}
