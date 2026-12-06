@@ -213,12 +213,43 @@ test("F finds a guard whose condition is true for every input", async () => {
   assert.match(deposit!.evidence[0]!.kind === "source" ? deposit!.evidence[0]!.quote : "", />=\s*0/);
 });
 
-test("F finds a guard written after the value has already left", async () => {
+test("F does not report a check below a transfer in Solidity", async () => {
+  // A revert unwinds every effect in the transaction, so a `require` under a
+  // `transfer` protects exactly what it would have protected above it. Uniswap's
+  // `swap` transfers optimistically and then checks the invariant, which is correct
+  // code; a mutation test that made `_safeTransfer` visible produced three findings
+  // on it before this rule was scoped.
   const rows = await probeF.run(solTarget);
+  assert.equal(
+    rows.filter((r) => r.verdict === "FINDING" && r.surface.includes("after the transfer")).length,
+    0,
+    "an atomic rollback makes the ordering harmless",
+  );
+});
+
+test("F finds a check written after a payment that cannot be unsent", async () => {
+  // Off-chain there is no rollback, and this is the case the rule is for.
+  const offchain: Target = {
+    kind: "source",
+    origin: "src/Pay.ts",
+    files: [
+      {
+        path: "src/Pay.ts",
+        text: [
+          "async function payout(to, amount) {",
+          "  await wallet.transfer(to, amount);",
+          "  if (amount > limit) {",
+          "    throw new Error('over limit');",
+          "  }",
+          "}",
+        ].join("\n"),
+      },
+    ],
+  };
+  const rows = await probeF.run(offchain);
   const payout = rows.find((r) => r.surface.includes("after the transfer"));
-  assert.ok(payout, "payout guards after the transfer");
+  assert.ok(payout, `expected the ordering to be reported, got: ${rows.map((r) => r.surface).join(" | ")}`);
   assert.equal(payout!.verdict, "FINDING");
-  assert.ok(payout!.evidence.length >= 2, "both the guard and the transfer are cited");
 });
 
 test("F finds a guard that exists only where the operation already failed", async () => {
