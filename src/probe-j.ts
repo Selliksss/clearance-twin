@@ -192,7 +192,18 @@ export function probeJOverFiles(files: SourceFile[]): Row[] {
       if (!firstContract) firstContract = contract;
 
       // Is the authority it established ever consulted?
-      const guarded = contractFns.filter((f) => !isOpen(f));
+      //
+      // Constructors and modifiers are not functions here even though the parser hands
+      // them over as ones: a constructor runs once at deployment and a modifier is not
+      // callable at all. Both carry an empty name, so a finding that cited `guarded[0]`
+      // read "consults the authority it establishes in  and not here" with a hole where
+      // the sibling's name should be - a finding the reader cannot check. The sibling
+      // also has to be one that writes state, because that is the comparison being made:
+      // this contract guards a write here, and does not guard the same kind of write
+      // there.
+      const guarded = contractFns.filter(
+        (f) => !isOpen(f) && f.name !== "" && f.name !== contract && writesState(f.body, state) !== null,
+      );
       const guardsAnywhere = guarded.length > 0;
 
       for (const fn of contractFns) {
