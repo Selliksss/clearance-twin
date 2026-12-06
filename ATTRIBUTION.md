@@ -9,10 +9,19 @@ The rules require this to be stated, so it is stated precisely.
 - **Wrote the code.** The author is a solo builder who directs a coding agent. The
   application code in this repository is written by that agent, in the author's
   terminal, under his direction. The agent is Hermes, running DeepSeek.
-- **Proposed candidates during analysis.** Inside the probe engine, a model proposes
-  which sibling pairs to compare and where a value comes from. See the constraint
-  below; the model never decides.
 - **Drafted documentation** from the author's specification and decisions.
+- **Played the part of the agent under test**, in the frozen demonstration under
+  `freeze/`. That harness calls a model (`freeze/harness/run.mjs`, `--mode model`) and
+  records what it did; `--mode scripted` runs the same path with no model, so the two
+  can be compared. This is the only place in the repository where a model is called at
+  run time.
+
+**The probe engine calls no model.** `src/` contains one `fetch` and it retrieves an
+OpenAPI document, not a completion. Which pairs of siblings to compare is decided by
+comparing names and operations in the source (`siblings()` in `src/probe-a.ts`), so the
+same input produces the same verdict on every run. `SPEC.md` §2 describes a model that
+*may* propose candidates; the shipped probes do not use one, and the narrower claim is
+the true one.
 
 ## What the author did
 
@@ -34,10 +43,12 @@ cannot do that, for a reason that is specific to what it looks for:
 > The defect being probed for is **a system that trusts a claim.** A tool that reports a
 > model's claim as a finding is committing the same defect it is measuring.
 
-So the model's role is bounded. It proposes. Everything it proposes is resolved against
-an artifact another person can check: a line of source, a transaction on a fork, two
-live responses that disagree. Where no such artifact exists, the report says
-`cannot check` and nothing else.
+So the role a model could play is bounded, and in the probe engine it is bounded to
+nothing: every verdict is computed from the source and resolved against an artifact
+another person can check - a line of source, a transaction on a fork, two live
+responses that disagree. Where no such artifact exists, the report says `cannot check`
+and nothing else. The one place a model is called at run time is the frozen
+demonstration, and there it is the agent under test rather than the analyst.
 
 This is why `SPEC.md` §2 and §8 exist as separate sections. It is the central design
 decision, not a disclaimer.
@@ -58,7 +69,7 @@ decision, not a disclaimer.
 | Tool | Used for |
 |---|---|
 | Hermes (DeepSeek) | application code and file operations, under the author's direction |
-| NEAR AI Cloud | model access for the analysis passes |
+| OpenRouter | the model in the frozen demonstration (`freeze/harness/run.mjs`), temperature 0 |
 | Claude Code | used on earlier, unrelated work; not used for this repository |
 
 Prompts used to drive the build are committed under `prompts/`.
