@@ -32,7 +32,7 @@ const NOT_PRODUCT =
 
 /** An external call, as opposed to a local assignment or a pure computation. */
 const EXTERNAL_CALL =
-  /\.\s*(call|delegatecall|staticcall|transfer|transferFrom|safeTransfer|safeTransferFrom|send)\s*\(|\.call\s*\{|payable\s*\([^)]*\)\s*\./;
+  /\.\s*(call|delegatecall|staticcall|transfer|transferFrom|safeTransfer|safeTransferFrom|send)\s*\(|\.\s*(call|delegatecall)\s*[.{]|payable\s*\([^)]*\)\s*\./;
 
 /**
  * A modifier that already defends the ordering.
@@ -56,6 +56,29 @@ function hasReentrancyGuard(fn: SourceFunction): boolean {
   return fn.guards.some((g) => REENTRANCY_GUARD.test(g.expression));
 }
 
+/**
+ * A call that hands over enough gas to call back.
+ *
+ * `transfer` and `send` forward 2300 gas, which is enough to log and not enough to
+ * re-enter. They are the remedy for this shape rather than an instance of it, so they are
+ * excluded from both the finding and the lead. Keeping them in the lead reported
+ * `withdrawBalance_fixed_2` - whose body is `msg.sender.transfer(...)` followed by the
+ * state write, under a comment saying that is what makes it safe - as a window a caller
+ * might stand in.
+ */
+const REENTRANCY_VECTOR =
+  /\.\s*(call|delegatecall)\s*[({.]|payable\s*\([^)]*\)\s*\.\s*(call|delegatecall)\s*[({.]|(?<!msg\.sender\s*)(?<!\)\s*)\.\s*(safeTransfer|safeTransferFrom|transferFrom)\s*\(|\b[a-zA-Z_]\w*\s*\.\s*transfer\s*\(/;
+
+/**
+ * The 2300-gas send, which is the remedy and not the vector.
+ *
+ * `msg.sender.transfer(x)` and `payable(to).transfer(x)` forward 2300 gas: enough to log,
+ * not enough to call back. `token.transfer(to, amount)` and `token.safeTransfer(...)` are
+ * ordinary calls into another contract and a malicious one can re-enter from either. The
+ * difference is the receiver, not the method name, so the exclusion is by receiver.
+ */
+const LOW_GAS_SEND = /(msg\.sender|_msgSender\s*\(\s*\)|payable\s*\([^)]*\))\s*\.\s*(transfer|send)\s*\(/;
+
 /** A write to contract state: a mapping or a variable, not a local `let`/`const`. */
 function stateWrites(fn: SourceFunction): Array<{ line: number; text: string }> {
   const out: Array<{ line: number; text: string }> = [];
@@ -72,6 +95,17 @@ function stateWrites(fn: SourceFunction): Array<{ line: number; text: string }> 
     }
   }
   return out;
+}
+
+/** The first call out that forwards enough gas to call back. */
+function firstReentrancyVector(fn: SourceFunction): { line: number; text: string } | null {
+  const lines = fn.body.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i]!;
+    if (LOW_GAS_SEND.test(l)) continue;
+    if (REENTRANCY_VECTOR.test(l)) return { line: fn.line + i, text: l.trim() };
+  }
+  return null;
 }
 
 /** The first external call in the body, with its line. */
@@ -103,10 +137,24 @@ function firstExternalCall(fn: SourceFunction): { line: number; text: string } |
  * and a parameter may be any address including a trusted one.
  */
 function callsBackToCaller(text: string): boolean {
+  // `call` and `delegatecall` only. `transfer` and `send` forward 2300 gas, which is
+  // enough to log and not enough to call back - they are the standard *fix* for this
+  // shape, not an instance of it. Including them reported
+  // `not-so-smart-contracts/reentrancy/Reentrancy.sol:withdrawBalance_fixed_2`, whose
+  // body is `msg.sender.transfer(userBalance[msg.sender]); userBalance[msg.sender] = 0;`
+  // under a comment saying in as many words that `send` and `transfer` are safe here.
+  // A probe that reports the documented remedy as the defect is worse than one that
+  // stays quiet.
+  // The character after the method name is `(` in the modern form,
+  // `msg.sender.call{value: x}("")`, and `.` in the pre-0.5 form,
+  // `msg.sender.call.value(x)()`. Requiring `(` missed the second, which is the syntax
+  // every reentrancy example from that era is written in - including the vulnerable
+  // `withdrawBalance` in not-so-smart-contracts, while the probe stayed quiet on it and
+  // reported nothing at all.
   return (
-    /\bmsg\.sender\s*\.\s*(call|delegatecall|send|transfer)\s*[({]/.test(text) ||
-    /payable\s*\(\s*msg\.sender\s*\)\s*\.\s*(call|send|transfer)/.test(text) ||
-    /\b_msgSender\s*\(\s*\)\s*\.\s*(call|delegatecall|send|transfer)\s*[({]/.test(text)
+    /\bmsg\.sender\s*\.\s*(call|delegatecall)\s*[({.]/.test(text) ||
+    /payable\s*\(\s*msg\.sender\s*\)\s*\.\s*(call|delegatecall)\s*[({.]/.test(text) ||
+    /\b_msgSender\s*\(\s*\)\s*\.\s*(call|delegatecall)\s*[({.]/.test(text)
   );
 }
 
@@ -143,6 +191,7 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
 
   for (const fn of fns) {
     const external = firstExternalCall(fn);
+    const vector = firstReentrancyVector(fn);
     const writes = stateWrites(fn);
 
     // 1. An external call before the state it depends on has been settled. This is
@@ -153,11 +202,12 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
     //    guard in place the ordering is deliberate and safe, and reporting it would
     //    be the same unearned claim in the opposite direction.
     if (
-      external &&
+      vector &&
       writes.length > 0 &&
-      writes.some((w) => w.line > external.line) &&
+      writes.some((w) => w.line > vector.line) &&
       !hasReentrancyGuard(fn)
     ) {
+      const external = vector;
       const after = writes.find((w) => w.line > external.line)!;
       // The callee decides whether this is a contradiction or a lead. Handing control
       // to the caller is stated in the source; handing it to a parameter is not enough
@@ -245,7 +295,7 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
         const lines = fn.body.split("\n");
         const between = lines.some((l, i) => {
           const at = fn.line + i;
-          return at > early.line && at < guard.line && EXTERNAL_CALL.test(l);
+          return at > early.line && at < guard.line && !LOW_GAS_SEND.test(l) && REENTRANCY_VECTOR.test(l);
         });
         if (!between) continue;
         rows.push({
