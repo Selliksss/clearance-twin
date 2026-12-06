@@ -38,6 +38,35 @@ Reproduce with:
 node --experimental-strip-types src/cli.ts --json <path-to-clone>
 ```
 
+## The same probes against code that is known to be broken
+
+One finding on three heavily audited repositories is the honest number and it is also a
+number that cannot distinguish a working tool from a broken one. So the probes were run
+against 82 contracts that are known to be vulnerable - `SunWeb3Sec/DeFiVulnLabs` and
+`crytic/not-so-smart-contracts` - and produced **eight findings, every one of them a real
+defect**:
+
+| Probe | What it found |
+|---|---|
+| G | The DAO's `refund` - the reentrancy that drained about $60M and split Ethereum |
+| G | `DAO_source_code` again, and `Reentrancy.sol:withdrawBalance` |
+| G | `PrivateBank.CashOut`, a honeypot |
+| K | `Missing.IamMissing()` - the wrong-constructor-name bug, where the contract is `Missing` and the function that sets the owner is `IamMissing`, so anyone who calls it takes the contract |
+| K | `RaceCondition.buy`, `Unprotected.changeOwner` |
+| J | `Unprotected.changeOwner` |
+| F | `SpankChain.substring` |
+
+Zero findings on the three clean targets, eight on the broken ones. That gap is the thing
+the first table could not show.
+
+Two of the eight were invisible before this run, and both for the same reason - the probe
+could not see the spelling it was looking at. G required `(` or `{` after `call`, so
+`msg.sender.call.value(x)()`, the pre-0.5 form that every reentrancy example of that era is
+written in, matched nothing: the probe reported the *fixed* functions standing beside the
+vulnerable one and stayed quiet on the vulnerable one. And the corpus is what exposed J
+reporting `approve`, `transferFrom` and two constructors from `coin.sol` as defects, with
+an `internal` helper cited as the function that consults the owner.
+
 ## Which probes detect, and which report
 
 Nine of the eleven can return a finding, and each one is run against a fixture holding the

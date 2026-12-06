@@ -35,6 +35,8 @@ const FIXTURES = [
   "examples/check-then-effect",
   "examples/unconsulted-authority",
   "examples/guard-reachable",
+  "examples/dao-refund",
+  "examples/wrong-constructor",
 ];
 
 const targets: Target[] = [];
