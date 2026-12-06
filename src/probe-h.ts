@@ -43,7 +43,19 @@ function overSource(target: Extract<Target, { kind: "source" }>): Row[] {
     .flatMap((f) => extractFunctions(f.text, f.path))
     .filter((f) => !NOT_PRODUCT.test(f.file));
 
-  /** A line that compares or combines two money values. */
+  /**
+   * A line that compares or combines two money values.
+   *
+   * The word boundary is strict, and that costs a real case: a mutation test added
+   * `1e18` to `balance0Adjusted.mul(balance1Adjusted) >= ...` and this probe said
+   * nothing, because `\bbalance\b` does not match `balance0Adjusted`.
+   *
+   * Allowing a suffix was tried and reverted. It made the probe fire on unmutated
+   * Uniswap, where `1000**2` in the constant-product check is the fee scale rather
+   * than a token's decimals. A literal alone cannot tell those two apart, and a false
+   * finding on clean code costs more than a missed one. The miss is recorded in
+   * tools/mutation-test.py instead of being papered over.
+   */
   const MONEY = /\b(amount|value|price|fee|balance|total|shares?|assets?|tokens?)\b/i;
   const COMPARES = /[<>]=?|==|!=/;
 
