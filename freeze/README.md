@@ -1,8 +1,10 @@
 # The frozen case
 
-> Also published on its own as `github.com/Selliksss/clearance-freeze`, because a case that
-> asks to be re-run is easier to re-run when it is not a directory inside something larger.
-> This copy and that one are the same bytes.: the fake-failure double payment
+> This directory is the source. The case is also published on its own as
+> `github.com/Selliksss/clearance-freeze`, so that a stranger clones the test rather than a
+> repository that contains it. That copy is generated from here by
+> `scripts/publish-freeze.sh` and must not be edited directly - a change made there is lost
+> on the next publish.: the fake-failure double payment
 
 A runnable reproduction of one defect, published so that a payment team can point it at
 their own stack instead of rediscovering it in production.
