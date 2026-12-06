@@ -12,10 +12,25 @@ run and left untouched. The traces are the raw JSON the CLI printed.
 
 | Target | Rows | FINDING | OK | CANNOT_CHECK | silence |
 |---|---|---|---|---|---|
-| `Uniswap/v2-core` | 63 | 0 | 38 | 25 | 40% |
-| `safe-global/safe-smart-account` | 442 | 1 | 306 | 135 | 31% |
-| `coinbase/x402` | 621 | 0 | 543 | 78 | 13% |
-| **all three** | **1126** | **1** | **887** | **238** | **21%** |
+| `Uniswap/v2-core` | 48 | 0 | 23 | 25 | 52% |
+| `safe-global/safe-smart-account` | 191 | 1 | 55 | 135 | 70% |
+| `coinbase/x402` | 127 | 0 | 49 | 78 | 61% |
+| **all three** | **366** | **1** | **127** | **238** | **65%** |
+
+**The row count fell from 1126 to 366 and the silence column rose from 21% to 65%, and
+neither of those is a change in what the harness knows.** Two probes were emitting an
+inventory rather than a claim: H produced one row per function that compares two
+amounts, so x402 alone contributed 332 rows of which 331 said the same thing, and C
+produced one row per sentence a repository writes about itself, 307 of them NatSpec
+comments on Safe. Those rows are now one claim each, carrying the count and the first
+case by name.
+
+That makes the silence column read worse while the tool got more honest, because the
+column divides by rows and the denominator is what changed. The number that still means
+what it meant is this one: **every probe reaches a verdict on every target**, and the
+first row of each is what it examined. A percentage over rows stops being a measure of
+silence the moment a probe is allowed to answer a yes/no question once instead of once
+per instance.
 
 Reproduce with:
 
