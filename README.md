@@ -151,6 +151,33 @@ repository tests the other direction - the **platforms** the agent pays through.
 
 ---
 
+## Published
+
+**"An agent signed two payment mandates for one checkout under a mandate that allows one"** -
+[halvorai.com/blog/agent-signed-two-mandates-one-checkout](https://halvorai.com/blog/agent-signed-two-mandates-one-checkout),
+9 December 2026. A joint write-up with the HalvorAI team: they proposed it, the run and the
+gate sections are written here, and the evidence, verification, evaluator and alert sections
+are theirs.
+
+It is the first outside account of this repository, and it rests on the same artifacts a
+reader of this repo can check without trusting either party:
+
+| Claim in the piece | Where it resolves |
+|---|---|
+| The gate refuses an agent whose registry wallet is zero | [`gate/verdicts/`](gate/verdicts/) - two records on Base mainnet, blocks 66912053 and 66911968, re-derived by [`gate/verify.mjs`](gate/verify.mjs) at the block they name rather than at `latest` |
+| The live endpoint answers, and what it asks for | `https://gate.95-179-249-64.sslip.io/resource?agentId=1` returns `402` naming the gate contract |
+| The duplicate settlement the run produced | The piece's own evidence pack, verifiable offline with the command it prints |
+
+Two things the piece states and this repository should not soften: the settlement in it was
+**simulated** (Penstock in demo mode, every hash prefixed `sim:`), and the mandate issuer was
+a **sample key**. It proves the delegation and the constraint machinery, not that a bank
+vouched for the owner.
+
+Running Clearance's sample through HalvorAI's own tooling found seven defects on their side.
+All seven are listed and fixed in the piece, which is the part of it worth reading twice.
+
+---
+
 ## Related
 
 - [Clearance](https://github.com/Selliksss/clearance) - the agent-side crash test
